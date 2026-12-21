@@ -24,4 +24,15 @@ internal sealed class NewsClient(HttpClient http) : INewsClient
         var dto = await resp.Content.ReadFromJsonAsync(CoinGeckoJsonContext.Default.NewsArticleArray, ct).ConfigureAwait(false);
         return dto ?? Array.Empty<NewsArticle>();
     }
+
+    public async Task<IReadOnlyList<Insight>> GetInsightsAsync(InsightsOptions? options = null, CancellationToken ct = default)
+    {
+        var qs = new QueryStringBuilder()
+            .Add("page", options?.Page)
+            .Add("per_page", options?.PerPage)
+            .Add("coin_id", options?.CoinId)
+            .AddIsoDate("from", options?.From)
+            .AddIsoDate("to", options?.To);
+        return await _http.GetJsonAsync("insights" + qs, CoinGeckoJsonContext.Default.InsightArray, ct, CoinGeckoPlan.Analyst).ConfigureAwait(false);
+    }
 }

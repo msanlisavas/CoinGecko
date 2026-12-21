@@ -93,4 +93,12 @@ public sealed class CoinMarketData
     [JsonPropertyName("outstanding_token_value_usd")] public decimal? OutstandingTokenValueUsd { get; init; }
     /// <summary>Last updated timestamp.</summary>
     [JsonPropertyName("last_updated")] public DateTimeOffset? LastUpdated { get; init; }
+    /// <summary>Market cap rank including rehypothecated tokens.</summary>
+    [JsonPropertyName("market_cap_rank_with_rehypothecated")] public int? MarketCapRankWithRehypothecated { get; init; }
+    /// <summary>1h price change percentage per currency.</summary>
+    [JsonPropertyName("price_change_percentage_1h_in_currency")] public IReadOnlyDictionary<string, decimal?>? PriceChangePercentage1hInCurrency { get; init; }
+    /// <summary>Max supply infinite.</summary>
+    [JsonPropertyName("max_supply_infinite")] public bool? MaxSupplyInfinite { get; init; }
+    /// <summary>Sparkline 7-day price data.</summary>
+    [JsonPropertyName("sparkline_7d")] public IReadOnlyList<decimal>? Sparkline7d { get; init; }
 }

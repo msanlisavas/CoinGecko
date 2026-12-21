@@ -59,6 +59,26 @@ public sealed class CoinMarket
     [JsonPropertyName("sparkline_in_7d")] public SparklineIn7d? SparklineIn7d { get; init; }
     /// <summary>Percentage change by requested windows, e.g. <c>price_change_percentage_24h_in_currency</c>. Null when not requested.</summary>
     [JsonExtensionData] public IDictionary<string, System.Text.Json.JsonElement>? ExtraFields { get; set; }
+    /// <summary>Return on investment data.</summary>
+    [JsonPropertyName("roi")] public CoinRoi? Roi { get; init; }
+    /// <summary>Market cap to fully diluted valuation ratio.</summary>
+    [JsonPropertyName("market_cap_fdv_ratio")] public decimal? MarketCapFdvRatio { get; init; }
+    /// <summary>Market cap rank including rehypothecated tokens.</summary>
+    [JsonPropertyName("market_cap_rank_with_rehypothecated")] public int? MarketCapRankWithRehypothecated { get; init; }
+    /// <summary>1-hour price change percentage in target currency.</summary>
+    [JsonPropertyName("price_change_percentage_1h_in_currency")] public decimal? PriceChangePercentage1hInCurrency { get; init; }
+    /// <summary>24-hour price change percentage in target currency.</summary>
+    [JsonPropertyName("price_change_percentage_24h_in_currency")] public decimal? PriceChangePercentage24hInCurrency { get; init; }
+    /// <summary>7-day price change percentage in target currency.</summary>
+    [JsonPropertyName("price_change_percentage_7d_in_currency")] public decimal? PriceChangePercentage7dInCurrency { get; init; }
+    /// <summary>14-day price change percentage in target currency.</summary>
+    [JsonPropertyName("price_change_percentage_14d_in_currency")] public decimal? PriceChangePercentage14dInCurrency { get; init; }
+    /// <summary>30-day price change percentage in target currency.</summary>
+    [JsonPropertyName("price_change_percentage_30d_in_currency")] public decimal? PriceChangePercentage30dInCurrency { get; init; }
+    /// <summary>200-day price change percentage in target currency.</summary>
+    [JsonPropertyName("price_change_percentage_200d_in_currency")] public decimal? PriceChangePercentage200dInCurrency { get; init; }
+    /// <summary>1-year price change percentage in target currency.</summary>
+    [JsonPropertyName("price_change_percentage_1y_in_currency")] public decimal? PriceChangePercentage1yInCurrency { get; init; }
 }
 
 /// <summary>7-day sparkline data.</summary>
@@ -66,4 +86,17 @@ public sealed class SparklineIn7d
 {
     /// <summary>Hourly prices over the last 7 days.</summary>
     [JsonPropertyName("price")] public IReadOnlyList<decimal>? Price { get; init; }
+}
+
+/// <summary>Return on investment since launch.</summary>
+public sealed class CoinRoi
+{
+    /// <summary>Return multiple.</summary>
+    [JsonPropertyName("times")] public decimal? Times { get; init; }
+
+    /// <summary>Currency the return is measured in.</summary>
+    [JsonPropertyName("currency")] public string? Currency { get; init; }
+
+    /// <summary>Return percentage.</summary>
+    [JsonPropertyName("percentage")] public decimal? Percentage { get; init; }
 }

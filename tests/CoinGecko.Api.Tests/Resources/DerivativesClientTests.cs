@@ -26,7 +26,7 @@ public class DerivativesClientTests
         using var http = new HttpClient(stub) { BaseAddress = new Uri("https://api.coingecko.com/api/v3/") };
         var sut = new DerivativesClient(http);
 
-        var r = await sut.GetTickersAsync(TestContext.Current.CancellationToken);
+        var r = await sut.GetTickersAsync(ct: TestContext.Current.CancellationToken);
         r.Count.ShouldBe(1);
         r[0].Market.ShouldBe("Binance");
         r[0].Symbol.ShouldBe("BTC-PERP");

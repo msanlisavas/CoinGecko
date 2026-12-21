@@ -9,6 +9,9 @@ public sealed record SimplePriceOptions
     public IReadOnlyList<string>? Names { get; init; }
     /// <summary>Coin symbols (alternative to Ids).</summary>
     public IReadOnlyList<string>? Symbols { get; init; }
+
+    /// <summary>For <see cref="Symbols"/> lookups: <c>top</c> (default) or <c>all</c> matching tokens.</summary>
+    public string? IncludeTokens { get; init; }
     /// <summary>Quote currencies (required; e.g. <c>["usd","eur"]</c>).</summary>
     public required IReadOnlyList<string> VsCurrencies { get; init; }
     /// <summary>Include per-coin market cap.</summary>

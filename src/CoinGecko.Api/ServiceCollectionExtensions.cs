@@ -49,6 +49,8 @@ public static class ServiceCollectionExtensions
         .AddHttpMessageHandler<CoinGeckoRateLimitHandler>()
         .AddHttpMessageHandler<CoinGeckoRetryHandler>();
 
+        services.AddTransient<IRwasClient>(sp => new RwasClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName)));
+        services.AddTransient<ITreasuryClient>(sp => new TreasuryClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName)));
         services.AddTransient<IPingClient>(sp => new PingClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName)));
         services.AddTransient<ICoinsClient>(sp => new CoinsClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName)));
         services.AddTransient<INftsClient>(sp => new NftsClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName)));

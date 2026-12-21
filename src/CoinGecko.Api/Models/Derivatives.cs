@@ -33,6 +33,12 @@ public sealed class Derivative
     [JsonPropertyName("last_traded_at")] public long? LastTradedAt { get; init; }
     /// <summary>Expiration timestamp (futures only); ms since epoch.</summary>
     [JsonPropertyName("expired_at")] public long? ExpiredAt { get; init; }
+    /// <summary>Derivative underlying asset coin ID.</summary>
+    [JsonPropertyName("coin_id")] public string? CoinId { get; init; }
+    /// <summary>Derivative underlying asset RWA ID.</summary>
+    [JsonPropertyName("rwa_id")] public string? RwaId { get; init; }
+    /// <summary>Derivative exchange ID.</summary>
+    [JsonPropertyName("exchange_id")] public string? ExchangeId { get; init; }
 }
 
 /// <summary>A derivatives exchange summary row.</summary>
@@ -66,7 +72,7 @@ public class DerivativeExchange
 public sealed class DerivativeExchangeDetail : DerivativeExchange
 {
     /// <summary>Tickers on this exchange; populated when <c>include_tickers</c> is set.</summary>
-    [JsonPropertyName("tickers")] public IReadOnlyList<Derivative>? Tickers { get; init; }
+    [JsonPropertyName("tickers")] public IReadOnlyList<DerivativeExchangeTicker>? Tickers { get; init; }
 }
 
 /// <summary>A row in <c>/derivatives/exchanges/list</c>.</summary>

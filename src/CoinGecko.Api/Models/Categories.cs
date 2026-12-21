@@ -38,4 +38,7 @@ public sealed class CoinCategory
 
     /// <summary>Last updated timestamp (ISO-8601).</summary>
     [JsonPropertyName("updated_at")] public string? UpdatedAt { get; init; }
+
+    /// <summary>IDs of top 3 coins in the category.</summary>
+    [JsonPropertyName("top_3_coins_id")] public IReadOnlyList<string>? Top3CoinsId { get; init; }
 }

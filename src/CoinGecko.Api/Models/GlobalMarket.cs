@@ -32,6 +32,10 @@ public sealed class GlobalMarket
     [JsonPropertyName("market_cap_change_percentage_24h_usd")] public decimal? MarketCapChangePercentage24hUsd { get; init; }
     /// <summary>UNIX seconds of snapshot.</summary>
     [JsonPropertyName("updated_at")] public long UpdatedAt { get; init; }
+    /// <summary>Volume change percentage in 24 hours in USD.</summary>
+    [JsonPropertyName("volume_change_percentage_24h_usd")] public decimal? VolumeChangePercentage24hUsd { get; init; }
+    /// <summary>Crypto Fear &amp; Greed Index.</summary>
+    [JsonPropertyName("fear_and_greed_index")] public FearAndGreedIndex? FearAndGreedIndex { get; init; }
 }
 
 /// <summary>Envelope around the DeFi snapshot.</summary>
@@ -70,3 +74,19 @@ public sealed record GlobalMarketCapPoint
     /// <summary>24h volume in the requested vs_currency.</summary>
     public decimal Volume24h { get; init; }
 }
+
+/// <summary>Current Crypto Fear &amp; Greed index.</summary>
+public sealed class FearAndGreedIndex
+{
+    /// <summary>Index value from 0 (extreme fear) to 100 (extreme greed).</summary>
+    [JsonPropertyName("value")] public int? Value { get; init; }
+
+    /// <summary>One of <c>extreme_fear</c>, <c>fear</c>, <c>neutral</c>, <c>greed</c>, <c>extreme_greed</c>.</summary>
+    [JsonPropertyName("sentiment")] public string? Sentiment { get; init; }
+}
+
+/// <summary>One point of the historical Fear &amp; Greed index.</summary>
+/// <param name="Timestamp">Time of the reading.</param>
+/// <param name="Value">Index value from 0 to 100.</param>
+/// <param name="Sentiment"><c>extreme_fear</c>, <c>fear</c>, <c>neutral</c>, <c>greed</c> or <c>extreme_greed</c>.</param>
+public sealed record FearAndGreedPoint(DateTimeOffset Timestamp, int Value, string? Sentiment);

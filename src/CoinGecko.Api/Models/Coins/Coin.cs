@@ -53,9 +53,9 @@ public sealed class Coin
     [JsonPropertyName("market_cap_rank")] public int? MarketCapRank { get; init; }
     /// <summary>Full market data.</summary>
     [JsonPropertyName("market_data")] public CoinMarketData? MarketData { get; init; }
-    /// <summary>Community data.</summary>
+    /// <summary>No longer returned: CoinGecko removed this section on 28 August 2026, so it is always <c>null</c>.</summary>
     [JsonPropertyName("community_data")] public CoinCommunityData? CommunityData { get; init; }
-    /// <summary>Developer data.</summary>
+    /// <summary>No longer returned: CoinGecko removed this section on 28 August 2026, so it is always <c>null</c>.</summary>
     [JsonPropertyName("developer_data")] public CoinDeveloperData? DeveloperData { get; init; }
     /// <summary>Status updates feed.</summary>
     [JsonPropertyName("status_updates")] public IReadOnlyList<StatusUpdate>? StatusUpdates { get; init; }
@@ -63,6 +63,16 @@ public sealed class Coin
     [JsonPropertyName("last_updated")] public DateTimeOffset? LastUpdated { get; init; }
     /// <summary>Embedded top tickers.</summary>
     [JsonPropertyName("tickers")] public IReadOnlyList<Ticker>? Tickers { get; init; }
+    /// <summary>Detailed coin categories.</summary>
+    [JsonPropertyName("categories_details")] public IReadOnlyList<CategoryDetail>? CategoriesDetails { get; init; }
+    /// <summary>Whether detailed supply breakdown data is available via /coins/supply_breakdown.</summary>
+    [JsonPropertyName("has_supply_breakdown")] public bool? HasSupplyBreakdown { get; init; }
+    /// <summary>ICO data.</summary>
+    [JsonPropertyName("ico_data")] public System.Text.Json.JsonElement? IcoData { get; init; }
+    /// <summary>Market cap rank including rehypothecated tokens.</summary>
+    [JsonPropertyName("market_cap_rank_with_rehypothecated")] public int? MarketCapRankWithRehypothecated { get; init; }
+    /// <summary>Coin contract address.</summary>
+    [JsonPropertyName("contract_address")] public string? ContractAddress { get; init; }
 }
 
 /// <summary>Detailed per-platform contract info.</summary>
@@ -72,4 +82,16 @@ public sealed class CoinPlatformDetail
     [JsonPropertyName("decimal_place")] public int? DecimalPlace { get; init; }
     /// <summary>Contract address.</summary>
     [JsonPropertyName("contract_address")] public string? ContractAddress { get; init; }
+    /// <summary>GeckoTerminal URL of the token.</summary>
+    [JsonPropertyName("geckoterminal_url")] public string? GeckoterminalUrl { get; init; }
+}
+
+/// <summary>A category a coin belongs to, with its id.</summary>
+public sealed class CategoryDetail
+{
+    /// <summary>Category id.</summary>
+    [JsonPropertyName("id")] public string? Id { get; init; }
+
+    /// <summary>Category name.</summary>
+    [JsonPropertyName("name")] public string? Name { get; init; }
 }

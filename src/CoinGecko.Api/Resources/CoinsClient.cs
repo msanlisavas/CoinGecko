@@ -28,6 +28,10 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
         var qs = new QueryStringBuilder()
             .Add("vs_currency", vsCurrency)
             .AddList("ids", options?.Ids)
+            .AddList("names", options?.Names)
+            .AddList("symbols", options?.Symbols)
+            .Add("include_tokens", options?.IncludeTokens)
+            .AddFlag("include_rehypothecated", options?.IncludeRehypothecated)
             .Add("category", options?.Category)
             .AddEnum("order", options?.Order ?? CoinMarketsOrder.MarketCapDesc)
             .Add("per_page", options?.PerPage)
@@ -50,8 +54,6 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
             .Add("localization", options?.Localization == true ? "true" : "false")
             .Add("tickers", options?.Tickers == false ? "false" : null)
             .Add("market_data", options?.MarketData == false ? "false" : null)
-            .Add("community_data", options?.CommunityData == false ? "false" : null)
-            .Add("developer_data", options?.DeveloperData == false ? "false" : null)
             .Add("sparkline", options?.Sparkline == true ? "true" : null)
             .Add("include_categories_details", options?.IncludeCategoriesDetails == true ? "true" : null)
             .Add("dex_pair_format", options?.DexPairFormat);
@@ -111,13 +113,14 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
 
     public async Task<MarketChart> GetMarketChartRangeAsync(
         string id, string vsCurrency, DateTimeOffset from, DateTimeOffset to,
-        string? precision = null, CancellationToken ct = default)
+        string? precision = null, string? interval = null, CancellationToken ct = default)
     {
         var path = UriTemplateExpander.Expand("coins/{id}/market_chart/range", new[] { ("id", id) });
         var qs = new QueryStringBuilder()
             .Add("vs_currency", vsCurrency)
             .AddUnixSeconds("from", from)
             .AddUnixSeconds("to", to)
+            .Add("interval", interval)
             .Add("precision", precision);
         using var req = new HttpRequestMessage(HttpMethod.Get, path + qs.ToString());
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -145,15 +148,14 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
 
     public async Task<IReadOnlyList<CoinOhlc>> GetOhlcRangeAsync(
         string id, string vsCurrency, DateTimeOffset from, DateTimeOffset to,
-        string? interval = null, string? precision = null, CancellationToken ct = default)
+        string interval = "daily", CancellationToken ct = default)
     {
         var path = UriTemplateExpander.Expand("coins/{id}/ohlc/range", new[] { ("id", id) });
         var qs = new QueryStringBuilder()
             .Add("vs_currency", vsCurrency)
             .AddUnixSeconds("from", from)
             .AddUnixSeconds("to", to)
-            .Add("interval", interval)
-            .Add("precision", precision);
+            .Add("interval", interval);
         using var req = new HttpRequestMessage(HttpMethod.Get, path + qs.ToString());
         req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Analyst);
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -169,12 +171,8 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
         var qs = new QueryStringBuilder()
             .AddEnum("days", days)
             .Add("interval", interval);
-        using var req = new HttpRequestMessage(HttpMethod.Get, path + qs.ToString());
-        req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Analyst);
-        using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
-        return await resp.Content.ReadFromJsonAsync(CoinGeckoJsonContext.Default.SupplyPointArray, ct).ConfigureAwait(false)
-            ?? throw new InvalidOperationException($"CoinGecko returned empty body for /coins/{id}/circulating_supply_chart.");
+        var chart = await _http.GetJsonAsync(path + qs, CoinGeckoJsonContext.Default.SupplyChartEnvelope, ct, CoinGeckoPlan.Enterprise).ConfigureAwait(false);
+        return chart.CirculatingSupply ?? [];
     }
 
     public async Task<IReadOnlyList<SupplyPoint>> GetCirculatingSupplyChartRangeAsync(
@@ -184,12 +182,8 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
         var qs = new QueryStringBuilder()
             .AddUnixSeconds("from", from)
             .AddUnixSeconds("to", to);
-        using var req = new HttpRequestMessage(HttpMethod.Get, path + qs.ToString());
-        req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Analyst);
-        using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
-        return await resp.Content.ReadFromJsonAsync(CoinGeckoJsonContext.Default.SupplyPointArray, ct).ConfigureAwait(false)
-            ?? throw new InvalidOperationException($"CoinGecko returned empty body for /coins/{id}/circulating_supply_chart/range.");
+        var chart = await _http.GetJsonAsync(path + qs, CoinGeckoJsonContext.Default.SupplyChartEnvelope, ct, CoinGeckoPlan.Enterprise).ConfigureAwait(false);
+        return chart.CirculatingSupply ?? [];
     }
 
     public async Task<IReadOnlyList<SupplyPoint>> GetTotalSupplyChartAsync(
@@ -199,12 +193,8 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
         var qs = new QueryStringBuilder()
             .AddEnum("days", days)
             .Add("interval", interval);
-        using var req = new HttpRequestMessage(HttpMethod.Get, path + qs.ToString());
-        req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Analyst);
-        using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
-        return await resp.Content.ReadFromJsonAsync(CoinGeckoJsonContext.Default.SupplyPointArray, ct).ConfigureAwait(false)
-            ?? throw new InvalidOperationException($"CoinGecko returned empty body for /coins/{id}/total_supply_chart.");
+        var chart = await _http.GetJsonAsync(path + qs, CoinGeckoJsonContext.Default.SupplyChartEnvelope, ct, CoinGeckoPlan.Enterprise).ConfigureAwait(false);
+        return chart.TotalSupply ?? [];
     }
 
     public async Task<IReadOnlyList<SupplyPoint>> GetTotalSupplyChartRangeAsync(
@@ -214,12 +204,8 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
         var qs = new QueryStringBuilder()
             .AddUnixSeconds("from", from)
             .AddUnixSeconds("to", to);
-        using var req = new HttpRequestMessage(HttpMethod.Get, path + qs.ToString());
-        req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Analyst);
-        using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
-        return await resp.Content.ReadFromJsonAsync(CoinGeckoJsonContext.Default.SupplyPointArray, ct).ConfigureAwait(false)
-            ?? throw new InvalidOperationException($"CoinGecko returned empty body for /coins/{id}/total_supply_chart/range.");
+        var chart = await _http.GetJsonAsync(path + qs, CoinGeckoJsonContext.Default.SupplyChartEnvelope, ct, CoinGeckoPlan.Enterprise).ConfigureAwait(false);
+        return chart.TotalSupply ?? [];
     }
 
     public async Task<Coin> GetByContractAsync(string id, string contractAddress, CancellationToken ct = default)
@@ -236,7 +222,7 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
 
     public async Task<MarketChart> GetContractMarketChartAsync(
         string id, string contractAddress, string vsCurrency, MarketChartRange days,
-        string? precision = null, CancellationToken ct = default)
+        string? precision = null, string? interval = null, CancellationToken ct = default)
     {
         var path = UriTemplateExpander.Expand(
             "coins/{id}/contract/{contract_address}/market_chart",
@@ -244,6 +230,7 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
         var qs = new QueryStringBuilder()
             .Add("vs_currency", vsCurrency)
             .AddEnum("days", days)
+            .Add("interval", interval)
             .Add("precision", precision);
         using var req = new HttpRequestMessage(HttpMethod.Get, path + qs.ToString());
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -255,7 +242,7 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
     public async Task<MarketChart> GetContractMarketChartRangeAsync(
         string id, string contractAddress, string vsCurrency,
         DateTimeOffset from, DateTimeOffset to,
-        string? precision = null, CancellationToken ct = default)
+        string? precision = null, string? interval = null, CancellationToken ct = default)
     {
         var path = UriTemplateExpander.Expand(
             "coins/{id}/contract/{contract_address}/market_chart/range",
@@ -264,6 +251,7 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
             .Add("vs_currency", vsCurrency)
             .AddUnixSeconds("from", from)
             .AddUnixSeconds("to", to)
+            .Add("interval", interval)
             .Add("precision", precision);
         using var req = new HttpRequestMessage(HttpMethod.Get, path + qs.ToString());
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -273,12 +261,13 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
     }
 
     public async Task<TopGainersLosers> GetTopGainersLosersAsync(
-        string vsCurrency, string? duration = null, string? topCoins = null, CancellationToken ct = default)
+        string vsCurrency, string? duration = null, string? topCoins = null, IReadOnlyList<string>? priceChangePercentage = null, CancellationToken ct = default)
     {
         var qs = new QueryStringBuilder()
             .Add("vs_currency", vsCurrency)
             .Add("duration", duration)
-            .Add("top_coins", topCoins);
+            .Add("top_coins", topCoins)
+            .AddList("price_change_percentage", priceChangePercentage);
         using var req = new HttpRequestMessage(HttpMethod.Get, "coins/top_gainers_losers" + qs.ToString());
         req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Analyst);
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -290,7 +279,7 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
     public async Task<IReadOnlyList<NewCoinListing>> GetNewListingsAsync(CancellationToken ct = default)
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, "coins/list/new");
-        req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Basic);
+        req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Analyst);
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         return await resp.Content.ReadFromJsonAsync(CoinGeckoJsonContext.Default.NewCoinListingArray, ct).ConfigureAwait(false)
@@ -321,5 +310,48 @@ internal sealed class CoinsClient(HttpClient http) : ICoinsClient
             },
             perPage: 100,
             ct: ct);
+    }
+
+    public async Task<IReadOnlyList<CoinMarket>> GetMegafilterAsync(string vsCurrency, CoinMegafilterOptions? options = null, CancellationToken ct = default)
+    {
+        var qs = new QueryStringBuilder()
+            .Add("vs_currency", vsCurrency)
+            .Add("order", options?.Order)
+            .Add("page", options?.Page)
+            .AddFlag("sparkline", options?.Sparkline)
+            .AddEnumList("price_change_percentage", options?.PriceChangePercentage)
+            .Add("locale", options?.Locale)
+            .Add("precision", options?.Precision)
+            .AddFlag("include_rehypothecated", options?.IncludeRehypothecated)
+            .Add("category", options?.Category)
+            .Add("exchange_id", options?.ExchangeId)
+            .Add("asset_platform_id", options?.AssetPlatformId)
+            .Add("market_cap_usd_min", options?.MarketCapUsdMin)
+            .Add("market_cap_usd_max", options?.MarketCapUsdMax)
+            .Add("volume_usd_min", options?.VolumeUsdMin)
+            .Add("volume_usd_max", options?.VolumeUsdMax)
+            .Add("price_usd_min", options?.PriceUsdMin)
+            .Add("price_usd_max", options?.PriceUsdMax)
+            .Add("fdv_usd_min", options?.FdvUsdMin)
+            .Add("fdv_usd_max", options?.FdvUsdMax)
+            .Add("market_cap_fdv_ratio_min", options?.MarketCapFdvRatioMin)
+            .Add("market_cap_fdv_ratio_max", options?.MarketCapFdvRatioMax)
+            .Add("price_change_percentage_min", options?.PriceChangePercentageMin)
+            .Add("price_change_percentage_max", options?.PriceChangePercentageMax)
+            .Add("price_change_percentage_duration", options?.PriceChangePercentageDuration);
+        return await _http.GetJsonAsync("coins/megafilter" + qs, CoinGeckoJsonContext.Default.CoinMarketArray, ct, CoinGeckoPlan.Analyst).ConfigureAwait(false);
+    }
+
+    public Task<CoinSupplyBreakdown> GetSupplyBreakdownAsync(string id, CancellationToken ct = default)
+    {
+        var path = UriTemplateExpander.Expand("coins/{id}/supply_breakdown", [("id", id)]);
+        return _http.GetJsonAsync(path, CoinGeckoJsonContext.Default.CoinSupplyBreakdown, ct, CoinGeckoPlan.Analyst);
+    }
+
+    public IAsyncEnumerable<CoinMarket> EnumerateMegafilterAsync(string vsCurrency, CoinMegafilterOptions? options = null, CancellationToken ct = default)
+    {
+        var baseOptions = options ?? new CoinMegafilterOptions();
+        return PaginationHelper.EnumerateAsync(
+            (page, c) => GetMegafilterAsync(vsCurrency, baseOptions with { Page = page }, c), 20, ct);
     }
 }

@@ -6,13 +6,17 @@ namespace CoinGecko.Api.WebSockets.Ticks;
 public sealed class DexTrade
 {
     /// <summary>Channel code (always <c>"G2"</c>).</summary>
-    [JsonPropertyName("ch")] public string? ChannelCode { get; init; }
+    [JsonPropertyName("c")] public string? ChannelCode { get; init; }
     /// <summary>Network id.</summary>
     [JsonPropertyName("n")] public string? NetworkId { get; init; }
     /// <summary>Pool contract address.</summary>
     [JsonPropertyName("pa")] public string? PoolAddress { get; init; }
     /// <summary>Transaction hash.</summary>
     [JsonPropertyName("tx")] public string? TxHash { get; init; }
+    /// <summary>Address that sent the transaction.</summary>
+    [JsonPropertyName("txf")] public string? TxFromAddress { get; init; }
+    /// <summary>Block number.</summary>
+    [JsonPropertyName("bn")] public long? BlockNumber { get; init; }
     /// <summary>Trade type — <c>"b"</c> (buy base) or <c>"s"</c> (sell base).</summary>
     [JsonPropertyName("ty")] public string? TradeType { get; init; }
     /// <summary>Base token amount.</summary>

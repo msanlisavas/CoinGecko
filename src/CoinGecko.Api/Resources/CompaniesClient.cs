@@ -13,7 +13,6 @@ internal sealed class CompaniesClient(HttpClient http) : ICompaniesClient
     {
         var path = UriTemplateExpander.Expand("companies/public_treasury/{coin_id}", new[] { ("coin_id", coinId) });
         using var req = new HttpRequestMessage(HttpMethod.Get, path);
-        req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Basic);
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         var dto = await resp.Content.ReadFromJsonAsync(CoinGeckoJsonContext.Default.CompanyTreasury, ct).ConfigureAwait(false);

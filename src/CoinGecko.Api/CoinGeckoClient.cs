@@ -17,6 +17,8 @@ internal sealed class CoinGeckoClient(
     IOnchainClient onchain,
     IKeyClient key,
     INewsClient news,
+    IRwasClient rwas,
+    ITreasuryClient treasury,
     IPingClient ping) : ICoinGeckoClient
 {
     public ICoinsClient Coins { get; } = coins;
@@ -33,5 +35,7 @@ internal sealed class CoinGeckoClient(
     public IOnchainClient Onchain { get; } = onchain;
     public IKeyClient Key { get; } = key;
     public INewsClient News { get; } = news;
+    public IRwasClient Rwas { get; } = rwas;
+    public ITreasuryClient Treasury { get; } = treasury;
     public IPingClient Ping { get; } = ping;
 }

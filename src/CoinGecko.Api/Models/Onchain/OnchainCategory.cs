@@ -28,4 +28,14 @@ public sealed class OnchainCategoryAttributes
     [JsonPropertyName("market_cap_change_percentage")] public IReadOnlyDictionary<string, decimal?>? MarketCapChangePercentage { get; init; }
     /// <summary>Number of pools.</summary>
     [JsonPropertyName("pools_count")] public int? PoolsCount { get; init; }
+    /// <summary>Volume change percentage over various timeframes.</summary>
+    [JsonPropertyName("volume_change_percentage")] public IReadOnlyDictionary<string, decimal?>? VolumeChangePercentage { get; init; }
+    /// <summary>Total reserve in USD.</summary>
+    [JsonPropertyName("reserve_in_usd")] public decimal? ReserveInUsd { get; init; }
+    /// <summary>Fully diluted valuation in USD.</summary>
+    [JsonPropertyName("fdv_usd")] public decimal? FdvUsd { get; init; }
+    /// <summary>24hr volume in USD.</summary>
+    [JsonPropertyName("h24_volume_usd")] public decimal? H24VolumeUsd { get; init; }
+    /// <summary>24hr transaction count.</summary>
+    [JsonPropertyName("h24_tx_count")] public long? H24TxCount { get; init; }
 }

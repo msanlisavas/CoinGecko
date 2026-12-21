@@ -8,7 +8,7 @@
     <IsAotCompatible>true</IsAotCompatible>
     <IsTrimmable>true</IsTrimmable>
     <PackageId>CoinGecko.Api.WebSockets</PackageId>
-    <Description>Streaming client for CoinGecko's beta WebSocket endpoint (wss://stream.coingecko.com/v1). Four typed channels: coin prices, onchain token prices, DEX trades, DEX OHLCV. Builds on CoinGecko.Api. In preview while upstream protocol is beta.</Description>
+    <Description>Streaming client for CoinGecko's beta WebSocket endpoint (wss://stream.coingecko.com/v1). Six typed channels: coin prices, onchain token prices, DEX trades, DEX OHLCV, new tokens, pool stats. Builds on CoinGecko.Api. In preview while upstream protocol is beta.</Description>
     <PackageTags>coingecko crypto cryptocurrency websocket streaming realtime geckoterminal dex</PackageTags>
   </PropertyGroup>
 

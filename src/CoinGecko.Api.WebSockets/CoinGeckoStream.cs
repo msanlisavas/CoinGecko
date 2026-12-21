@@ -18,6 +18,13 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
     private const string G1Channel = "OnchainSimpleTokenPrice";
     private const string G2Channel = "OnchainTrade";
     private const string G3Channel = "OnchainOHLCV";
+    private const string G4Channel = "OnchainNewToken";
+    private const string G5Channel = "OnchainPoolStats";
+
+    private static readonly string[] AllNewTokenEvents =
+    [
+        OnchainNewTokenEventTypes.LaunchpadNew, OnchainNewTokenEventTypes.LaunchpadGraduated, OnchainNewTokenEventTypes.DexNew,
+    ];
 
     // ── Fields ───────────────────────────────────────────────────────────────
     private readonly CoinGeckoStreamOptions _opts;
@@ -26,7 +33,9 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
     private readonly ChannelDispatcher<OnchainTokenPriceTick> _g1 = new();
     private readonly ChannelDispatcher<DexTrade> _g2 = new();
     private readonly ChannelDispatcher<OnchainOhlcvCandle> _g3 = new();
-    private readonly Dictionary<string, List<RestorableSubscription>> _activeSubs = new();
+    private readonly ChannelDispatcher<OnchainNewToken> _g4 = new();
+    private readonly ChannelDispatcher<OnchainPoolStats> _g5 = new();
+    private readonly Dictionary<string, List<ChannelSubscription>> _activeSubs = new();
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private readonly SemaphoreSlim _stateLock = new(1, 1);
     private ClientWebSocket? _ws;
@@ -35,6 +44,7 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
     private DateTimeOffset _lastMessageAt;
     private Timer? _heartbeatTimer;
     private int _reconnectAttempts;
+    private int _reconnecting;
     private bool _disposed;
 
     // ── Public API ───────────────────────────────────────────────────────────
@@ -129,7 +139,7 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
     // ── Subscribe methods ────────────────────────────────────────────────────
 
     /// <summary>C1: subscribe to coin prices. Disposing the returned handle unsubscribes just this subscription.</summary>
-    public async Task<IAsyncDisposable> SubscribeCoinPricesAsync(
+    public Task<IAsyncDisposable> SubscribeCoinPricesAsync(
         IReadOnlyList<string> coinIds,
         IReadOnlyList<string> vsCurrencies,
         Action<CoinPriceTick> onTick,
@@ -139,53 +149,15 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
         ArgumentNullException.ThrowIfNull(vsCurrencies);
         ArgumentNullException.ThrowIfNull(onTick);
 
-        ValidateConnected();
-        ValidateCapacity(_c1);
-
-        var subscriberId = _c1.Subscribe(onTick);
-        var dataJson = BuildSetTokensPayload("set_tokens", coinIds, vsCurrencies);
-
-        await EnsureSubscribedAsync(C1Channel, ct).ConfigureAwait(false);
-
-        await _sendLock.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            await FrameSender.SendMessageAsync(_ws!, C1Channel, dataJson, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            _sendLock.Release();
-        }
-
-        TrackSubscription(C1Channel, new RestorableSubscription(C1Channel, dataJson, subscriberId));
-
-        return new SubscriptionHandle(async () =>
-        {
-            _c1.Unsubscribe(subscriberId);
-            RemoveRestorableSubscription(C1Channel, subscriberId);
-
-            if (_ws is { State: WebSocketState.Open })
-            {
-                var unsetJson = BuildSetTokensPayload("unset_tokens", coinIds, vsCurrencies);
-                await _sendLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-                try
-                {
-                    await FrameSender.SendMessageAsync(_ws, C1Channel, unsetJson, CancellationToken.None).ConfigureAwait(false);
-                    if (_c1.Count == 0)
-                    {
-                        await FrameSender.SendUnsubscribeAsync(_ws, C1Channel, CancellationToken.None).ConfigureAwait(false);
-                    }
-                }
-                finally
-                {
-                    _sendLock.Release();
-                }
-            }
-        });
+        return SubscribeAsync(_c1, onTick, new ChannelSubscription(
+            C1Channel,
+            coinIds,
+            SetJson: BuildPayload("set_tokens", ("coin_id", coinIds), ("vs_currencies", vsCurrencies)),
+            BuildUnset: static ids => BuildPayload("unset_tokens", ("coin_id", ids))), ct);
     }
 
     /// <summary>G1: subscribe to onchain token prices. Tokens are <c>network_id:address</c> pairs.</summary>
-    public async Task<IAsyncDisposable> SubscribeOnchainTokenPricesAsync(
+    public Task<IAsyncDisposable> SubscribeOnchainTokenPricesAsync(
         IReadOnlyList<string> networkAndTokenAddresses,
         Action<OnchainTokenPriceTick> onTick,
         CancellationToken ct = default)
@@ -193,53 +165,15 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
         ArgumentNullException.ThrowIfNull(networkAndTokenAddresses);
         ArgumentNullException.ThrowIfNull(onTick);
 
-        ValidateConnected();
-        ValidateCapacity(_g1);
-
-        var subscriberId = _g1.Subscribe(onTick);
-        var dataJson = BuildSetAddressesPayload("set_tokens", "tokens", networkAndTokenAddresses);
-
-        await EnsureSubscribedAsync(G1Channel, ct).ConfigureAwait(false);
-
-        await _sendLock.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            await FrameSender.SendMessageAsync(_ws!, G1Channel, dataJson, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            _sendLock.Release();
-        }
-
-        TrackSubscription(G1Channel, new RestorableSubscription(G1Channel, dataJson, subscriberId));
-
-        return new SubscriptionHandle(async () =>
-        {
-            _g1.Unsubscribe(subscriberId);
-            RemoveRestorableSubscription(G1Channel, subscriberId);
-
-            if (_ws is { State: WebSocketState.Open })
-            {
-                var unsetJson = BuildSetAddressesPayload("unset_tokens", "tokens", networkAndTokenAddresses);
-                await _sendLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-                try
-                {
-                    await FrameSender.SendMessageAsync(_ws, G1Channel, unsetJson, CancellationToken.None).ConfigureAwait(false);
-                    if (_g1.Count == 0)
-                    {
-                        await FrameSender.SendUnsubscribeAsync(_ws, G1Channel, CancellationToken.None).ConfigureAwait(false);
-                    }
-                }
-                finally
-                {
-                    _sendLock.Release();
-                }
-            }
-        });
+        return SubscribeAsync(_g1, onTick, new ChannelSubscription(
+            G1Channel,
+            networkAndTokenAddresses,
+            SetJson: BuildPayload("set_tokens", ("network_id:token_addresses", networkAndTokenAddresses)),
+            BuildUnset: static tokens => BuildPayload("unset_tokens", ("network_id:token_addresses", tokens))), ct);
     }
 
     /// <summary>G2: subscribe to DEX pool trades. Pools are <c>network_id:pool_address</c> pairs.</summary>
-    public async Task<IAsyncDisposable> SubscribeDexTradesAsync(
+    public Task<IAsyncDisposable> SubscribeDexTradesAsync(
         IReadOnlyList<string> networkAndPoolAddresses,
         Action<DexTrade> onTrade,
         CancellationToken ct = default)
@@ -247,53 +181,16 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
         ArgumentNullException.ThrowIfNull(networkAndPoolAddresses);
         ArgumentNullException.ThrowIfNull(onTrade);
 
-        ValidateConnected();
-        ValidateCapacity(_g2);
-
-        var subscriberId = _g2.Subscribe(onTrade);
-        var dataJson = BuildSetAddressesPayload("set_pools", "pools", networkAndPoolAddresses);
-
-        await EnsureSubscribedAsync(G2Channel, ct).ConfigureAwait(false);
-
-        await _sendLock.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            await FrameSender.SendMessageAsync(_ws!, G2Channel, dataJson, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            _sendLock.Release();
-        }
-
-        TrackSubscription(G2Channel, new RestorableSubscription(G2Channel, dataJson, subscriberId));
-
-        return new SubscriptionHandle(async () =>
-        {
-            _g2.Unsubscribe(subscriberId);
-            RemoveRestorableSubscription(G2Channel, subscriberId);
-
-            if (_ws is { State: WebSocketState.Open })
-            {
-                var unsetJson = BuildSetAddressesPayload("unset_pools", "pools", networkAndPoolAddresses);
-                await _sendLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-                try
-                {
-                    await FrameSender.SendMessageAsync(_ws, G2Channel, unsetJson, CancellationToken.None).ConfigureAwait(false);
-                    if (_g2.Count == 0)
-                    {
-                        await FrameSender.SendUnsubscribeAsync(_ws, G2Channel, CancellationToken.None).ConfigureAwait(false);
-                    }
-                }
-                finally
-                {
-                    _sendLock.Release();
-                }
-            }
-        });
+        return SubscribeAsync(_g2, onTrade, PoolSubscription(G2Channel, networkAndPoolAddresses), ct);
     }
 
     /// <summary>G3: subscribe to DEX OHLCV candles.</summary>
-    public async Task<IAsyncDisposable> SubscribeDexOhlcvAsync(
+    /// <param name="networkAndPoolAddresses"><c>network_id:pool_address</c> pairs.</param>
+    /// <param name="interval"><c>1s</c>, <c>1m</c>, <c>5m</c>, <c>15m</c>, <c>1h</c>, <c>2h</c>, <c>4h</c>, <c>8h</c>, <c>12h</c> or <c>1d</c>.</param>
+    /// <param name="token"><c>base</c> or <c>quote</c>.</param>
+    /// <param name="onCandle">Called for every candle update.</param>
+    /// <param name="ct">Cancellation token.</param>
+    public Task<IAsyncDisposable> SubscribeDexOhlcvAsync(
         IReadOnlyList<string> networkAndPoolAddresses,
         string interval,
         string token,
@@ -305,49 +202,157 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(onCandle);
 
+        return SubscribeAsync(_g3, onCandle, new ChannelSubscription(
+            G3Channel,
+            networkAndPoolAddresses,
+            SetJson: Payload("set_pools", networkAndPoolAddresses),
+            BuildUnset: pools => Payload("unset_pools", pools))
+        {
+            Scope = $"{interval}/{token}",
+        }, ct);
+
+        string Payload(string action, IReadOnlyList<string> pools)
+            => BuildPayload(action, ("network_id:pool_addresses", pools), ("interval", interval), ("token", token));
+    }
+
+    /// <summary>G4: subscribe to new tokens and launchpad graduations on the given networks (Analyst+).</summary>
+    /// <param name="networkIds">Network ids to stream.</param>
+    /// <param name="onToken">Called for every matching event.</param>
+    /// <param name="eventTypes">Values from <see cref="OnchainNewTokenEventTypes"/>; <c>null</c> or empty for all.</param>
+    /// <param name="ct">Cancellation token.</param>
+    public Task<IAsyncDisposable> SubscribeNewTokensAsync(
+        IReadOnlyList<string> networkIds,
+        Action<OnchainNewToken> onToken,
+        IReadOnlyList<string>? eventTypes = null,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(networkIds);
+        ArgumentNullException.ThrowIfNull(onToken);
+
+        var networks = networkIds.ToHashSet(StringComparer.Ordinal);
+        var types = (eventTypes is { Count: > 0 } ? eventTypes : AllNewTokenEvents).ToHashSet(StringComparer.Ordinal);
+
+        // The server keeps one filter per socket, so it gets the union and each subscriber filters its own share.
+        return SubscribeAsync(
+            _g4,
+            token =>
+            {
+                if (token.NetworkId is { } n && networks.Contains(n) && token.EventType is { } type && types.Contains(type))
+                {
+                    onToken(token);
+                }
+            },
+            new ChannelSubscription(G4Channel, [.. networks], SetJson: null, BuildUnset: null) { EventTypes = [.. types] },
+            ct);
+    }
+
+    /// <summary>G5: subscribe to rolling buy/sell statistics of DEX pools. Pools are <c>network_id:pool_address</c> pairs.</summary>
+    public Task<IAsyncDisposable> SubscribePoolStatsAsync(
+        IReadOnlyList<string> networkAndPoolAddresses,
+        Action<OnchainPoolStats> onStats,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(networkAndPoolAddresses);
+        ArgumentNullException.ThrowIfNull(onStats);
+
+        return SubscribeAsync(_g5, onStats, PoolSubscription(G5Channel, networkAndPoolAddresses), ct);
+    }
+
+    private static ChannelSubscription PoolSubscription(string channel, IReadOnlyList<string> pools)
+        => new(
+            channel,
+            pools,
+            SetJson: BuildPayload("set_pools", ("network_id:pool_addresses", pools)),
+            BuildUnset: static keys => BuildPayload("unset_pools", ("network_id:pool_addresses", keys)));
+
+    private async Task<IAsyncDisposable> SubscribeAsync<TTick>(
+        ChannelDispatcher<TTick> dispatcher, Action<TTick> handler, ChannelSubscription subscription, CancellationToken ct)
+    {
         ValidateConnected();
-        ValidateCapacity(_g3);
+        ValidateCapacity(dispatcher);
 
-        var subscriberId = _g3.Subscribe(onCandle);
-        var dataJson = BuildOhlcvPayload("set_pools", networkAndPoolAddresses, interval, token);
-
-        await EnsureSubscribedAsync(G3Channel, ct).ConfigureAwait(false);
-
-        await _sendLock.WaitAsync(ct).ConfigureAwait(false);
+        var subscriberId = dispatcher.Subscribe(handler);
         try
         {
-            await FrameSender.SendMessageAsync(_ws!, G3Channel, dataJson, ct).ConfigureAwait(false);
+            await _sendLock.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                var ws = _ws ?? throw new CoinGeckoStreamException("The connection was lost while subscribing.");
+                var active = ActiveSubscriptions(subscription.Channel);
+                if (active.Count == 0)
+                {
+                    await FrameSender.SendSubscribeAsync(ws, subscription.Channel, ct).ConfigureAwait(false);
+                }
+
+                await FrameSender.SendMessageAsync(
+                    ws, subscription.Channel, subscription.SetJson ?? BuildNewTokenFilter([.. active, subscription]), ct).ConfigureAwait(false);
+                TrackSubscription(subscription);
+            }
+            finally
+            {
+                _sendLock.Release();
+            }
+        }
+        catch
+        {
+            dispatcher.Unsubscribe(subscriberId);
+            throw;
+        }
+
+        return new SubscriptionHandle(async () =>
+        {
+            dispatcher.Unsubscribe(subscriberId);
+            await UnsubscribeAsync(subscription).ConfigureAwait(false);
+        });
+    }
+
+    private async Task UnsubscribeAsync(ChannelSubscription subscription)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        await _sendLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        try
+        {
+            UntrackSubscription(subscription);
+            if (_ws is not { State: WebSocketState.Open } ws)
+            {
+                return;
+            }
+
+            var remaining = ActiveSubscriptions(subscription.Channel);
+            if (subscription.BuildUnset is { } buildUnset)
+            {
+                // Keys another subscriber still needs must stay subscribed upstream.
+                var orphaned = subscription.Keys
+                    .Except(remaining.Where(s => s.Scope == subscription.Scope).SelectMany(static s => s.Keys))
+                    .ToArray();
+                if (orphaned.Length > 0)
+                {
+                    await FrameSender.SendMessageAsync(ws, subscription.Channel, buildUnset(orphaned), CancellationToken.None).ConfigureAwait(false);
+                }
+            }
+            else if (remaining.Count > 0)
+            {
+                await FrameSender.SendMessageAsync(ws, subscription.Channel, BuildNewTokenFilter(remaining), CancellationToken.None).ConfigureAwait(false);
+            }
+
+            if (remaining.Count == 0)
+            {
+                await FrameSender.SendUnsubscribeAsync(ws, subscription.Channel, CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        catch (WebSocketException ex)
+        {
+            // The socket died, so the server has already dropped the subscription.
+            Log.WsCloseException(_logger, ex);
         }
         finally
         {
             _sendLock.Release();
         }
-
-        TrackSubscription(G3Channel, new RestorableSubscription(G3Channel, dataJson, subscriberId));
-
-        return new SubscriptionHandle(async () =>
-        {
-            _g3.Unsubscribe(subscriberId);
-            RemoveRestorableSubscription(G3Channel, subscriberId);
-
-            if (_ws is { State: WebSocketState.Open })
-            {
-                var unsetJson = BuildOhlcvPayload("unset_pools", networkAndPoolAddresses, interval, token);
-                await _sendLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-                try
-                {
-                    await FrameSender.SendMessageAsync(_ws, G3Channel, unsetJson, CancellationToken.None).ConfigureAwait(false);
-                    if (_g3.Count == 0)
-                    {
-                        await FrameSender.SendUnsubscribeAsync(_ws, G3Channel, CancellationToken.None).ConfigureAwait(false);
-                    }
-                }
-                finally
-                {
-                    _sendLock.Release();
-                }
-            }
-        });
     }
 
     // ── DisposeAsync ─────────────────────────────────────────────────────────
@@ -439,7 +444,7 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
                     result = await _ws.ReceiveAsync(buffer, ct).ConfigureAwait(false);
                     if (result.MessageType == WebSocketMessageType.Close)
                     {
-                        return;
+                        throw new CoinGeckoStreamException($"The server closed the connection ({result.CloseStatus}: {result.CloseStatusDescription}).");
                     }
 
                     ms.Write(buffer, 0, result.Count);
@@ -447,17 +452,7 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
                 while (!result.EndOfMessage);
 
                 _lastMessageAt = DateTimeOffset.UtcNow;
-                ms.Position = 0;
-                var frame = await JsonSerializer.DeserializeAsync(
-                    ms,
-                    ActionCableProtocolJsonContext.Default.ActionCableFrame,
-                    ct).ConfigureAwait(false);
-                if (frame is null)
-                {
-                    continue;
-                }
-
-                ProcessFrame(frame);
+                ProcessFrame(ms.GetBuffer().AsMemory(0, (int)ms.Length));
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -477,83 +472,75 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
         }
     }
 
-    private void ProcessFrame(ActionCableFrame frame)
+    private void ProcessFrame(ReadOnlyMemory<byte> utf8Json)
     {
-        if (frame.Type is "ping" or "welcome" or "confirm_subscription")
-        {
-            return;
-        }
-
-        var channel = frame.Identifier?.Channel;
-        if (channel is null)
-        {
-            return;
-        }
-
-        var message = frame.Message;
-        if (message.ValueKind == JsonValueKind.Undefined)
-        {
-            return;
-        }
-
         try
         {
-            switch (channel)
+            using var doc = JsonDocument.Parse(utf8Json);
+            var frame = doc.RootElement;
+            if (frame.ValueKind != JsonValueKind.Object)
             {
-                case C1Channel:
-                    {
-                        var tick = message.Deserialize(TicksJsonContext.Default.CoinPriceTick);
-                        if (tick is not null)
-                        {
-                            _c1.Dispatch(tick);
-                        }
+                return;
+            }
 
-                        break;
-                    }
+            // Pushes arrive as flat objects tagged with a channel code. ActionCable's {identifier, message}
+            // wrapper is accepted too.
+            var push = frame.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.Object ? message : frame;
+            var code = GetString(push, "ch") ?? GetString(push, "c");
+            if (code is null)
+            {
+                ProcessControlFrame(frame);
+                return;
+            }
 
-                case G1Channel:
-                    {
-                        var tick = message.Deserialize(TicksJsonContext.Default.OnchainTokenPriceTick);
-                        if (tick is not null)
-                        {
-                            _g1.Dispatch(tick);
-                        }
-
-                        break;
-                    }
-
-                case G2Channel:
-                    {
-                        var trade = message.Deserialize(TicksJsonContext.Default.DexTrade);
-                        if (trade is not null)
-                        {
-                            _g2.Dispatch(trade);
-                        }
-
-                        break;
-                    }
-
-                case G3Channel:
-                    {
-                        var candle = message.Deserialize(TicksJsonContext.Default.OnchainOhlcvCandle);
-                        if (candle is not null)
-                        {
-                            _g3.Dispatch(candle);
-                        }
-
-                        break;
-                    }
-
+            switch (code)
+            {
+                case "C1":
+                    _c1.Dispatch(push.Deserialize(TicksJsonContext.Default.CoinPriceTick)!);
+                    break;
+                case "G1":
+                    _g1.Dispatch(push.Deserialize(TicksJsonContext.Default.OnchainTokenPriceTick)!);
+                    break;
+                case "G2":
+                    _g2.Dispatch(push.Deserialize(TicksJsonContext.Default.DexTrade)!);
+                    break;
+                case "G3":
+                    _g3.Dispatch(push.Deserialize(TicksJsonContext.Default.OnchainOhlcvCandle)!);
+                    break;
+                case "G4":
+                    _g4.Dispatch(push.Deserialize(TicksJsonContext.Default.OnchainNewToken)!);
+                    break;
+                case "G5":
+                    _g5.Dispatch(push.Deserialize(TicksJsonContext.Default.OnchainPoolStats)!);
+                    break;
                 default:
-                    Log.UnknownChannel(_logger, channel);
+                    Log.UnknownChannel(_logger, code);
                     break;
             }
         }
         catch (JsonException ex)
         {
-            Log.DeserializeFailed(_logger, channel, ex);
+            Log.DeserializeFailed(_logger, ex);
         }
     }
+
+    /// <summary>Handles welcome / ping / confirmation frames and <c>{"code":2000,"message":"..."}</c> status frames.</summary>
+    private void ProcessControlFrame(JsonElement frame)
+    {
+        if (GetString(frame, "type") == "reject_subscription")
+        {
+            Log.ServerStatus(_logger, LogLevel.Warning, 0, "Subscription rejected: " + GetString(frame, "identifier"));
+        }
+        else if (frame.TryGetProperty("code", out var codeElement) && codeElement.TryGetInt32(out var status))
+        {
+            // 2000 = command succeeded, 3000 = connected; anything else is a failure.
+            var level = status is 2000 or 3000 ? LogLevel.Debug : LogLevel.Warning;
+            Log.ServerStatus(_logger, level, status, GetString(frame, "message"));
+        }
+    }
+
+    private static string? GetString(JsonElement element, string name)
+        => element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     private async Task TransitionToAsync(StreamState next, Exception? error = null)
     {
@@ -587,53 +574,35 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
         StateChanged?.Invoke(this, new StreamStateChangedEventArgs(previous, next, error));
     }
 
-    private async Task EnsureSubscribedAsync(string channel, CancellationToken ct)
+    private List<ChannelSubscription> ActiveSubscriptions(string channel)
     {
-        bool isFirstSubscriber;
         lock (_activeSubs)
         {
-            isFirstSubscriber = !_activeSubs.ContainsKey(channel) || _activeSubs[channel].Count == 0;
-        }
-
-        if (isFirstSubscriber)
-        {
-            await _sendLock.WaitAsync(ct).ConfigureAwait(false);
-            try
-            {
-                await FrameSender.SendSubscribeAsync(_ws!, channel, ct).ConfigureAwait(false);
-            }
-            finally
-            {
-                _sendLock.Release();
-            }
+            return _activeSubs.TryGetValue(channel, out var list) ? [.. list] : [];
         }
     }
 
-    private void TrackSubscription(string channel, RestorableSubscription subscription)
+    private void TrackSubscription(ChannelSubscription subscription)
     {
         lock (_activeSubs)
         {
-            if (!_activeSubs.TryGetValue(channel, out var list))
+            if (!_activeSubs.TryGetValue(subscription.Channel, out var list))
             {
-                list = new List<RestorableSubscription>();
-                _activeSubs[channel] = list;
+                list = [];
+                _activeSubs[subscription.Channel] = list;
             }
 
             list.Add(subscription);
         }
     }
 
-    private void RemoveRestorableSubscription(string channel, Guid subscriberId)
+    private void UntrackSubscription(ChannelSubscription subscription)
     {
         lock (_activeSubs)
         {
-            if (_activeSubs.TryGetValue(channel, out var list))
+            if (_activeSubs.TryGetValue(subscription.Channel, out var list) && list.Remove(subscription) && list.Count == 0)
             {
-                list.RemoveAll(s => s.SubscriberId == subscriberId);
-                if (list.Count == 0)
-                {
-                    _activeSubs.Remove(channel);
-                }
+                _activeSubs.Remove(subscription.Channel);
             }
         }
     }
@@ -672,100 +641,88 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
 
     // ── JSON payload builders ────────────────────────────────────────────────
 
-    private static string BuildSetTokensPayload(string action, IReadOnlyList<string> coinIds, IReadOnlyList<string> vsCurrencies)
+    /// <summary>Builds the inner <c>data</c> object. Values are either a string or a list of strings.</summary>
+    private static string BuildPayload(string action, params (string Name, object Value)[] fields)
     {
         using var ms = new MemoryStream();
-        using var writer = new Utf8JsonWriter(ms);
-        writer.WriteStartObject();
-        writer.WriteString("action", action);
-        writer.WriteStartArray("tokens");
-        foreach (var id in coinIds)
+        using (var writer = new Utf8JsonWriter(ms))
         {
-            writer.WriteStringValue(id);
+            writer.WriteStartObject();
+            foreach (var (name, value) in fields)
+            {
+                if (value is string text)
+                {
+                    writer.WriteString(name, text);
+                    continue;
+                }
+
+                writer.WriteStartArray(name);
+                foreach (var item in (IEnumerable<string>)value)
+                {
+                    writer.WriteStringValue(item);
+                }
+
+                writer.WriteEndArray();
+            }
+
+            writer.WriteString("action", action);
+            writer.WriteEndObject();
         }
 
-        writer.WriteEndArray();
-        writer.WriteStartArray("currencies");
-        foreach (var vs in vsCurrencies)
-        {
-            writer.WriteStringValue(vs);
-        }
-
-        writer.WriteEndArray();
-        writer.WriteEndObject();
-        writer.Flush();
         return Encoding.UTF8.GetString(ms.ToArray());
     }
 
-    private static string BuildSetAddressesPayload(string action, string arrayKey, IReadOnlyList<string> addresses)
-    {
-        using var ms = new MemoryStream();
-        using var writer = new Utf8JsonWriter(ms);
-        writer.WriteStartObject();
-        writer.WriteString("action", action);
-        writer.WriteStartArray(arrayKey);
-        foreach (var addr in addresses)
-        {
-            writer.WriteStringValue(addr);
-        }
+    private static string BuildNewTokenFilter(IReadOnlyList<ChannelSubscription> subscriptions)
+        => BuildPayload(
+            "set_filter",
+            ("network_ids", subscriptions.SelectMany(static s => s.Keys).Distinct().ToArray()),
+            ("event_types", subscriptions.SelectMany(static s => s.EventTypes).Distinct().ToArray()));
 
-        writer.WriteEndArray();
-        writer.WriteEndObject();
-        writer.Flush();
-        return Encoding.UTF8.GetString(ms.ToArray());
-    }
-
-    private static string BuildOhlcvPayload(
-        string action,
-        IReadOnlyList<string> addresses,
-        string interval,
-        string token)
-    {
-        using var ms = new MemoryStream();
-        using var writer = new Utf8JsonWriter(ms);
-        writer.WriteStartObject();
-        writer.WriteString("action", action);
-        writer.WriteStartArray("pools");
-        foreach (var addr in addresses)
-        {
-            writer.WriteStringValue(addr);
-        }
-
-        writer.WriteEndArray();
-        writer.WriteString("interval", interval);
-        writer.WriteString("token", token);
-        writer.WriteEndObject();
-        writer.Flush();
-        return Encoding.UTF8.GetString(ms.ToArray());
-    }
-
-    // ── Phase 6: Reconnect + heartbeat ──────────────────────────────────────
+    // ── Reconnect + heartbeat ──────────────────────────────────────
 
     private async Task StartReconnectAsync(Exception cause)
     {
-        await TransitionToAsync(StreamState.Reconnecting, cause).ConfigureAwait(false);
-        DisposeSocketSafe();
-
-        for (var attempt = 1; attempt <= _opts.MaxReconnectAttempts; attempt++)
+        // The heartbeat and the receive loop can both notice the same dead socket.
+        if (_disposed || Interlocked.Exchange(ref _reconnecting, 1) == 1)
         {
-            _reconnectAttempts = attempt;
-            var delay = ComputeBackoff(attempt);
-            try
-            {
-                await Task.Delay(delay).ConfigureAwait(false);
-                await OpenAndStartReceiveLoopAsync(CancellationToken.None).ConfigureAwait(false);
-                await RestoreSubscriptionsAsync(CancellationToken.None).ConfigureAwait(false);
-                await TransitionToAsync(StreamState.Connected, null).ConfigureAwait(false);
-                _reconnectAttempts = 0;
-                return;
-            }
-            catch (Exception ex)
-            {
-                Log.ReconnectAttemptFailed(_logger, attempt, ex);
-            }
+            return;
         }
 
-        await TransitionToAsync(StreamState.Faulted, cause).ConfigureAwait(false);
+        try
+        {
+            await TransitionToAsync(StreamState.Reconnecting, cause).ConfigureAwait(false);
+            DisposeSocketSafe();
+
+            for (var attempt = 1; attempt <= _opts.MaxReconnectAttempts; attempt++)
+            {
+                _reconnectAttempts = attempt;
+                var delay = ComputeBackoff(attempt);
+                try
+                {
+                    await Task.Delay(delay).ConfigureAwait(false);
+                    if (_disposed)
+                    {
+                        return;
+                    }
+
+                    await OpenAndStartReceiveLoopAsync(CancellationToken.None).ConfigureAwait(false);
+                    await RestoreSubscriptionsAsync(CancellationToken.None).ConfigureAwait(false);
+                    await TransitionToAsync(StreamState.Connected, null).ConfigureAwait(false);
+                    _reconnectAttempts = 0;
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Log.ReconnectAttemptFailed(_logger, attempt, ex);
+                }
+            }
+
+            await TransitionToAsync(StreamState.Faulted, cause).ConfigureAwait(false);
+        }
+        finally
+        {
+            Volatile.Write(ref _reconnecting, 0);
+        }
     }
 
     private static TimeSpan ComputeBackoff(int attempt)
@@ -779,19 +736,29 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
 
     private async Task RestoreSubscriptionsAsync(CancellationToken ct)
     {
-        KeyValuePair<string, List<RestorableSubscription>>[] snapshot;
-        lock (_activeSubs)
+        await _sendLock.WaitAsync(ct).ConfigureAwait(false);
+        try
         {
-            snapshot = _activeSubs.ToArray();
-        }
-
-        foreach (var (channel, subs) in snapshot)
-        {
-            await FrameSender.SendSubscribeAsync(_ws!, channel, ct).ConfigureAwait(false);
-            foreach (var sub in subs)
+            string[] channels;
+            lock (_activeSubs)
             {
-                await FrameSender.SendMessageAsync(_ws!, channel, sub.DataJson, ct).ConfigureAwait(false);
+                channels = [.. _activeSubs.Keys];
             }
+
+            foreach (var channel in channels)
+            {
+                var subs = ActiveSubscriptions(channel);
+                await FrameSender.SendSubscribeAsync(_ws!, channel, ct).ConfigureAwait(false);
+                IEnumerable<string> payloads = channel == G4Channel ? [BuildNewTokenFilter(subs)] : subs.Select(static s => s.SetJson!);
+                foreach (var payload in payloads)
+                {
+                    await FrameSender.SendMessageAsync(_ws!, channel, payload, ct).ConfigureAwait(false);
+                }
+            }
+        }
+        finally
+        {
+            _sendLock.Release();
         }
     }
 
@@ -830,15 +797,16 @@ public sealed partial class CoinGeckoStream : ICoinGeckoStream
         [LoggerMessage(EventId = 2, Level = LogLevel.Debug, Message = "Unknown channel: {Channel}")]
         public static partial void UnknownChannel(ILogger logger, string channel);
 
-        [LoggerMessage(EventId = 3, Level = LogLevel.Debug, Message = "Failed to deserialize push message for channel {Channel}.")]
-        public static partial void DeserializeFailed(ILogger logger, string channel, Exception ex);
+        [LoggerMessage(EventId = 3, Level = LogLevel.Debug, Message = "Failed to parse a server frame.")]
+        public static partial void DeserializeFailed(ILogger logger, Exception ex);
 
         [LoggerMessage(EventId = 4, Level = LogLevel.Debug, Message = "Exception during WebSocket close.")]
         public static partial void WsCloseException(ILogger logger, Exception ex);
 
         [LoggerMessage(EventId = 5, Level = LogLevel.Debug, Message = "Reconnect attempt {Attempt} failed")]
         public static partial void ReconnectAttemptFailed(ILogger logger, int attempt, Exception ex);
+
+        [LoggerMessage(EventId = 6, Message = "Server status {Code}: {ServerMessage}")]
+        public static partial void ServerStatus(ILogger logger, LogLevel level, int code, string? serverMessage);
     }
 }
-
-internal sealed record RestorableSubscription(string Channel, string DataJson, Guid SubscriberId);

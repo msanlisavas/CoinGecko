@@ -29,6 +29,8 @@ public sealed class CoinLinks
     [JsonPropertyName("subreddit_url")] public string? SubredditUrl { get; init; }
     /// <summary>GitHub repos.</summary>
     [JsonPropertyName("repos_url")] public CoinReposUrl? ReposUrl { get; init; }
+    /// <summary>Snapshot URL.</summary>
+    [JsonPropertyName("snapshot_url")] public string? SnapshotUrl { get; init; }
 }
 
 /// <summary>Repository URLs for a coin.</summary>

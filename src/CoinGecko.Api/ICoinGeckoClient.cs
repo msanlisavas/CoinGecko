@@ -47,6 +47,12 @@ public interface ICoinGeckoClient
     /// <summary>Gets the sub-client for the Crypto News resource group (paid plans).</summary>
     INewsClient News { get; }
 
+    /// <summary>Gets the sub-client for the Real World Assets resource group.</summary>
+    IRwasClient Rwas { get; }
+
+    /// <summary>Gets the sub-client for the Public Treasury resource group.</summary>
+    ITreasuryClient Treasury { get; }
+
     /// <summary>Gets the sub-client for the Ping resource group.</summary>
     IPingClient Ping { get; }
 }

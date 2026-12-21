@@ -23,7 +23,6 @@ internal sealed class AssetPlatformsClient(HttpClient http) : IAssetPlatformsCli
     {
         var path = UriTemplateExpander.Expand("token_lists/{asset_platform_id}/all.json", new[] { ("asset_platform_id", assetPlatformId) });
         using var req = new HttpRequestMessage(HttpMethod.Get, path);
-        req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Basic);
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         var dto = await resp.Content.ReadFromJsonAsync(CoinGeckoJsonContext.Default.TokenList, ct).ConfigureAwait(false);

@@ -8,11 +8,11 @@ public interface IExchangesClient
     /// <summary>List of exchanges with summary data.</summary>
     Task<IReadOnlyList<Exchange>> GetAsync(ExchangesOptions? options = null, CancellationToken ct = default);
 
-    /// <summary>Exchange id map.</summary>
-    Task<IReadOnlyList<ExchangeListItem>> GetListAsync(CancellationToken ct = default);
+    /// <summary>Exchange id map, optionally filtered by status (<c>active</c> or <c>inactive</c>).</summary>
+    Task<IReadOnlyList<ExchangeListItem>> GetListAsync(string? status = null, CancellationToken ct = default);
 
     /// <summary>Detail for one exchange (includes top-100 tickers).</summary>
-    Task<ExchangeDetail> GetByIdAsync(string id, CancellationToken ct = default);
+    Task<ExchangeDetail> GetByIdAsync(string id, string? dexPairFormat = null, CancellationToken ct = default);
 
     /// <summary>Tickers traded on one exchange (paginated).</summary>
     Task<ExchangeTickers> GetTickersAsync(string id, ExchangeTickersOptions? options = null, CancellationToken ct = default);
@@ -21,7 +21,7 @@ public interface IExchangesClient
     Task<IReadOnlyList<ExchangeVolumeChartPoint>> GetVolumeChartAsync(string id, int days, CancellationToken ct = default);
 
     /// <summary>Historical BTC-volume time series for an arbitrary UNIX-seconds range.</summary>
-    [RequiresPlan(CoinGeckoPlan.Basic)]
+    [RequiresPlan(CoinGeckoPlan.Analyst)]
     Task<IReadOnlyList<ExchangeVolumeChartPoint>> GetVolumeChartRangeAsync(
         string id, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default);
 

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using CoinGecko.Api.Models;
 using CoinGecko.Api.Models.Onchain;
 using CoinGecko.Api.Resources;
 using CoinGecko.Api.Tests.Infra;
@@ -137,7 +138,7 @@ public class OnchainClientBatch5bTests
         {
             req.RequestUri!.AbsolutePath.ShouldEndWith("/onchain/networks/eth/tokens/0xabc/ohlcv/hour");
             req.Options.TryGetValue(new HttpRequestOptionsKey<CoinGeckoPlan?>("coingecko.required_plan"), out var plan);
-            plan.ShouldBe(CoinGeckoPlan.Basic);
+            plan.ShouldBe(CoinGeckoPlan.Analyst);
             return Json("""{"data":{"id":"eth_0xabc_hour","type":"ohlcv","attributes":{"ohlcv_list":[[1700000000,1800.5,1850.0,1780.0,1820.0,500000.0]]}}}""");
         });
 
@@ -155,13 +156,14 @@ public class OnchainClientBatch5bTests
         {
             req.RequestUri!.AbsolutePath.ShouldEndWith("/onchain/networks/eth/tokens/0xabc/trades");
             req.Options.TryGetValue(new HttpRequestOptionsKey<CoinGeckoPlan?>("coingecko.required_plan"), out var plan);
-            plan.ShouldBe(CoinGeckoPlan.Basic);
+            plan.ShouldBe(CoinGeckoPlan.Analyst);
             return Json("""{"data":[{"id":"trade_1","type":"trade","attributes":{"block_number":18000000,"tx_hash":"0xtx","kind":"sell","volume_in_usd":"999.99"}}]}""");
         });
 
         var result = await sut.GetTokenTradesAsync("eth", "0xabc", ct: TestContext.Current.CancellationToken);
 
-        result.Length.ShouldBe(1);
+        result.Count.ShouldBe(1);
+        result.NextCursor.ShouldBeNull();
         var tradeAttrs = result[0].Attributes!;
         tradeAttrs.Kind.ShouldBe("sell");
         tradeAttrs.VolumeInUsd.ShouldBe(999.99m);
@@ -174,14 +176,16 @@ public class OnchainClientBatch5bTests
         {
             req.RequestUri!.AbsolutePath.ShouldEndWith("/onchain/networks/eth/tokens/0xabc/top_traders");
             req.Options.TryGetValue(new HttpRequestOptionsKey<CoinGeckoPlan?>("coingecko.required_plan"), out var plan);
-            plan.ShouldBe(CoinGeckoPlan.Basic);
-            return Json("""{"data":[{"id":"0xwallet","type":"trader","attributes":{"address":"0xwallet"}}]}""");
+            plan.ShouldBe(CoinGeckoPlan.Analyst);
+            return Json("""{"data":{"id":"eth_0xabc","type":"top_trader","attributes":{"traders":[{"address":"0xwallet","realized_pnl_usd":"12.5","total_buy_count":3}]}}}""");
         });
 
-        var result = await sut.GetTopTradersAsync("eth", "0xabc", TestContext.Current.CancellationToken);
+        var result = await sut.GetTopTradersAsync("eth", "0xabc", ct: TestContext.Current.CancellationToken);
 
-        result.Length.ShouldBe(1);
-        result[0].Id.ShouldBe("0xwallet");
+        var trader = result.Attributes!.Traders!.ShouldHaveSingleItem();
+        trader.Address.ShouldBe("0xwallet");
+        trader.RealizedPnlUsd.ShouldBe(12.5m);
+        trader.TotalBuyCount.ShouldBe(3);
     }
 
     [Fact]
@@ -191,7 +195,7 @@ public class OnchainClientBatch5bTests
         {
             req.RequestUri!.AbsolutePath.ShouldEndWith("/onchain/networks/eth/tokens/0xabc/top_holders");
             req.Options.TryGetValue(new HttpRequestOptionsKey<CoinGeckoPlan?>("coingecko.required_plan"), out var plan);
-            plan.ShouldBe(CoinGeckoPlan.Basic);
+            plan.ShouldBe(CoinGeckoPlan.Analyst);
             return Json("""{"data":{"id":"eth_0xabc_top_holders","type":"top_holders","attributes":{"last_updated_at":"2026-04-28T10:00:00Z","holders":[{"rank":1,"address":"0xholder","amount":"1000","percentage":"5.5"}]}}}""");
         });
 
@@ -211,14 +215,14 @@ public class OnchainClientBatch5bTests
             req.RequestUri!.AbsolutePath.ShouldEndWith("/onchain/networks/eth/tokens/0xabc/holders_chart");
             req.RequestUri.Query.ShouldContain("days=30");
             req.Options.TryGetValue(new HttpRequestOptionsKey<CoinGeckoPlan?>("coingecko.required_plan"), out var plan);
-            plan.ShouldBe(CoinGeckoPlan.Basic);
-            return Json("""{"data":{"id":"eth_0xabc_holders","type":"holders_chart","attributes":{"token_holders_list":[[1700000000,5000],[1700086400,5100]]}}}""");
+            plan.ShouldBe(CoinGeckoPlan.Analyst);
+            return Json("""{"data":{"id":"eth_0xabc_holders","type":"holders_chart","attributes":{"token_holders_list":[["2026-04-28T00:00:00.000Z",5000],["2026-04-29T00:00:00.000Z",5100]]}}}""");
         });
 
-        var result = await sut.GetHoldersChartAsync("eth", "0xabc", 30, TestContext.Current.CancellationToken);
+        var result = await sut.GetHoldersChartAsync("eth", "0xabc", MarketChartRange.ThirtyDays, TestContext.Current.CancellationToken);
 
-        result.Attributes!.TokenHoldersList!.Length.ShouldBe(2);
-        result.Attributes.TokenHoldersList[0][1].ShouldBe(5000m);
+        result.Attributes!.TokenHoldersList!.Count.ShouldBe(2);
+        result.Attributes.TokenHoldersList[0].ShouldBe(new HolderCountPoint(new DateTimeOffset(2026, 4, 28, 0, 0, 0, TimeSpan.Zero), 5000));
     }
 
     [Fact]
@@ -228,7 +232,7 @@ public class OnchainClientBatch5bTests
         {
             req.RequestUri!.AbsolutePath.ShouldEndWith("/onchain/categories");
             req.Options.TryGetValue(new HttpRequestOptionsKey<CoinGeckoPlan?>("coingecko.required_plan"), out var plan);
-            plan.ShouldBe(CoinGeckoPlan.Basic);
+            plan.ShouldBe(CoinGeckoPlan.Analyst);
             return Json("""{"data":[{"id":"defi","type":"category","attributes":{"name":"DeFi","pools_count":42}}]}""");
         });
 
@@ -248,7 +252,7 @@ public class OnchainClientBatch5bTests
         {
             req.RequestUri!.AbsolutePath.ShouldEndWith("/onchain/categories/defi/pools");
             req.Options.TryGetValue(new HttpRequestOptionsKey<CoinGeckoPlan?>("coingecko.required_plan"), out var plan);
-            plan.ShouldBe(CoinGeckoPlan.Basic);
+            plan.ShouldBe(CoinGeckoPlan.Analyst);
             return Json("""{"data":[{"id":"eth_0xcatpool","type":"pool","attributes":{"name":"DeFi Pool","address":"0xcatpool"}}]}""");
         });
 
