@@ -1,4 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="Version">
+
+  <!-- When a package that references this project is released, -p:Version is that package's version and would
+       also become the CoinGecko.Api version it depends on. The release workflow passes the real one here. -->
+  <PropertyGroup Condition="'$(CoreVersion)' != ''">
+    <Version>$(CoreVersion)</Version>
+  </PropertyGroup>
 
   <PropertyGroup>
     <TargetFrameworks>net9.0;net8.0</TargetFrameworks>

@@ -70,21 +70,32 @@ jobs:
               exit 1
               ;;
           esac
+          # The CoinGecko.Api version the other packages depend on: the newest one released from this history.
+          if [ "$PACKAGE" = "CoinGecko.Api" ]; then
+            CORE_VERSION="$VERSION"
+          else
+            CORE_VERSION=$(git tag --merged HEAD --list 'v*-api' --sort=-v:refname | sed -nE '1s/^v([0-9]+\.[0-9]+\.[0-9]+)-api$/\1/p')
+          fi
+          if [ -z "$CORE_VERSION" ]; then
+            echo "::error::Cannot find a released CoinGecko.Api version"
+            exit 1
+          fi
+          echo "core_version=$CORE_VERSION" >> "$GITHUB_OUTPUT"
           echo "project=$PROJECT" >> "$GITHUB_OUTPUT"
           echo "package=$PACKAGE" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Resolved: package=$PACKAGE version=$VERSION project=$PROJECT"
+          echo "Resolved: package=$PACKAGE version=$VERSION core=$CORE_VERSION project=$PROJECT"
 
       - name: Restore
         run: dotnet restore CoinGecko.sln
 
       - name: Build
-        run: dotnet build ${{ steps.resolve.outputs.project }} -c Release --no-restore -p:Version=${{ steps.resolve.outputs.version }} -p:MinVerSkip=true
+        run: dotnet build ${{ steps.resolve.outputs.project }} -c Release --no-restore -p:Version=${{ steps.resolve.outputs.version }} -p:CoreVersion=${{ steps.resolve.outputs.core_version }} -p:MinVerSkip=true
 
       # Tests run in ci.yml on every push and PR; release doesn't re-test.
 
       - name: Pack
-        run: dotnet pack ${{ steps.resolve.outputs.project }} -c Release --no-build -o artifacts -p:Version=${{ steps.resolve.outputs.version }} -p:MinVerSkip=true
+        run: dotnet pack ${{ steps.resolve.outputs.project }} -c Release --no-build -o artifacts -p:Version=${{ steps.resolve.outputs.version }} -p:CoreVersion=${{ steps.resolve.outputs.core_version }} -p:MinVerSkip=true
 
       - name: List artifacts
         run: ls -la artifacts/
