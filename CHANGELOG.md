@@ -88,6 +88,11 @@ Tracks the CoinGecko API additions announced in the April 2026 newsletter.
 
 ## CoinGecko.Api.AiAgentHub
 
+### 0.3.1-preview — 2026-12-22
+
+#### Fixed
+- The package now depends on `CoinGecko.Api` 0.3.0. It named a `0.3.0-preview` version that does not exist, which caused warning `NU1603` on restore. No code changes.
+
 ### 0.3.0-preview — 2026-12-22
 
 #### Added
@@ -121,6 +126,11 @@ Tracks the CoinGecko API additions announced in the April 2026 newsletter.
 ---
 
 ## CoinGecko.Api.WebSockets
+
+### 0.3.1-preview — 2026-12-22
+
+#### Fixed
+- The package now depends on `CoinGecko.Api` 0.3.0. It named a `0.3.0-preview` version that does not exist, which caused warning `NU1603` on restore. No code changes.
 
 ### 0.3.0-preview — 2026-12-22
 
