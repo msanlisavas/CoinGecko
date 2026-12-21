@@ -355,7 +355,7 @@ eng/                    Shared build assets (icon)
 | `v{semver}-preview-aiagenthub` | `CoinGecko.Api.AiAgentHub` |
 | `v{semver}-preview-mcp` | `CoinGecko.Api.AiAgentHub.Mcp` |
 
-Each release runs under the GitHub **`Production`** environment and requires the `NUGET_API_KEY` secret configured there. Stable `-api` releases are published as regular releases; any `-preview-*` tag is automatically marked as a GitHub prerelease.
+Each release runs under the GitHub **`Production`** environment and authenticates with NuGet [trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing), so no API key is stored. Stable `-api` releases are published as regular releases; any `-preview-*` tag is automatically marked as a GitHub prerelease.
 
 Per-package release notes and breaking-change details live in [CHANGELOG.md](CHANGELOG.md).
 

@@ -14,7 +14,8 @@ on:
       - 'v*-preview-mcp'
 
 permissions:
-  contents: write
+  contents: write # create the GitHub release
+  id-token: write # request the OIDC token for NuGet trusted publishing
 
 jobs:
   pack-and-publish:
@@ -88,8 +89,16 @@ jobs:
       - name: List artifacts
         run: ls -la artifacts/
 
+      # Exchanges the GitHub OIDC token for a short-lived API key. The trusted publishing policy on nuget.org
+      # names this repository, this file and the Production environment; renaming any of them breaks publishing.
+      - name: NuGet login
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: msanlisavas
+
       - name: Push to NuGet
-        run: dotnet nuget push 'artifacts/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+        run: dotnet nuget push 'artifacts/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --skip-duplicate
 
       - name: GitHub release
         uses: softprops/action-gh-release@v3
