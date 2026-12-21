@@ -6,8 +6,8 @@ Four packages — install only what you need:
 
 | Package | NuGet | Downloads | Purpose |
 |---|---|---|---|
-| **CoinGecko.Api** | [![NuGet](https://img.shields.io/nuget/v/CoinGecko.Api.svg?label=v&color=blue)](https://www.nuget.org/packages/CoinGecko.Api) | [![Downloads](https://img.shields.io/nuget/dt/CoinGecko.Api.svg?color=blue)](https://www.nuget.org/packages/CoinGecko.Api) | REST core — 15 sub-clients, 100+ endpoints |
-| **CoinGecko.Api.WebSockets** | [![NuGet](https://img.shields.io/nuget/vpre/CoinGecko.Api.WebSockets.svg?label=v&color=orange)](https://www.nuget.org/packages/CoinGecko.Api.WebSockets) | [![Downloads](https://img.shields.io/nuget/dt/CoinGecko.Api.WebSockets.svg?color=orange)](https://www.nuget.org/packages/CoinGecko.Api.WebSockets) | Streaming beta (WSS, 4 channels) |
+| **CoinGecko.Api** | [![NuGet](https://img.shields.io/nuget/v/CoinGecko.Api.svg?label=v&color=blue)](https://www.nuget.org/packages/CoinGecko.Api) | [![Downloads](https://img.shields.io/nuget/dt/CoinGecko.Api.svg?color=blue)](https://www.nuget.org/packages/CoinGecko.Api) | REST core — 17 sub-clients, all 111 documented endpoints, webhooks |
+| **CoinGecko.Api.WebSockets** | [![NuGet](https://img.shields.io/nuget/vpre/CoinGecko.Api.WebSockets.svg?label=v&color=orange)](https://www.nuget.org/packages/CoinGecko.Api.WebSockets) | [![Downloads](https://img.shields.io/nuget/dt/CoinGecko.Api.WebSockets.svg?color=orange)](https://www.nuget.org/packages/CoinGecko.Api.WebSockets) | Streaming beta (WSS, 6 channels) |
 | **CoinGecko.Api.AiAgentHub** | [![NuGet](https://img.shields.io/nuget/vpre/CoinGecko.Api.AiAgentHub.svg?label=v&color=orange)](https://www.nuget.org/packages/CoinGecko.Api.AiAgentHub) | [![Downloads](https://img.shields.io/nuget/dt/CoinGecko.Api.AiAgentHub.svg?color=orange)](https://www.nuget.org/packages/CoinGecko.Api.AiAgentHub) | `Microsoft.Extensions.AI` function tools |
 | **CoinGecko.Api.AiAgentHub.Mcp** | [![NuGet](https://img.shields.io/nuget/vpre/CoinGecko.Api.AiAgentHub.Mcp.svg?label=v&color=orange)](https://www.nuget.org/packages/CoinGecko.Api.AiAgentHub.Mcp) | [![Downloads](https://img.shields.io/nuget/dt/CoinGecko.Api.AiAgentHub.Mcp.svg?color=orange)](https://www.nuget.org/packages/CoinGecko.Api.AiAgentHub.Mcp) | MCP client → hosted CoinGecko MCP |
 
@@ -115,33 +115,72 @@ Accessed from `ICoinGeckoClient`:
 
 | Sub-client | Endpoints covered |
 |---|---|
-| `Coins` | list · markets · detail · tickers · history · market_chart · market_chart/range · OHLC · OHLC/range (A+) · supply charts (A+) · contract lookups · top gainers/losers (A+) · new listings (P+) |
-| `Nfts` | list · detail · contract lookup · markets (B+) · market_chart (B+) · tickers (B+) |
-| `Exchanges` | list · detail · tickers · volume_chart · volume_chart/range (B+) |
-| `Derivatives` | tickers · exchanges list · exchanges detail · exchanges id-map |
+| `Coins` | list · markets · detail · tickers · history · market_chart · market_chart/range · OHLC · OHLC/range (A+) · megafilter screener (A+) · supply breakdown (A+) · supply charts (E) · contract lookups · top gainers/losers (A+) · new listings (A+) |
+| `Rwas` | tokenized real-world assets: list · markets · detail · tickers (B+) · market_chart (B+) · issuers |
+| `Treasury` | public company and government treasuries: entities · holdings by coin · entity detail · holding chart · transactions |
+| `Nfts` | list · detail · contract lookup · markets (A+) · market_chart by id or contract (A+) · tickers (A+) |
+| `Exchanges` | list · detail · tickers · volume_chart · volume_chart/range (A+) |
+| `Derivatives` | tickers · exchanges list · exchanges detail · exchanges id-map · underlyings with open interest and funding (A+) · liquidation heatmap and map (A+) |
 | `Categories` | list · with market data |
-| `AssetPlatforms` | list · token lists (B+) |
-| `Companies` | public treasury by coin (B+) |
-| `Simple` | price · token_price by contract · supported vs_currencies |
-| `Global` | global market · DeFi · market_cap_chart (B+) |
-| `Search` | coin/NFT/exchange/category search |
+| `AssetPlatforms` | list · token lists |
+| `Companies` | public treasury by coin (see `Treasury` for the full surface) |
+| `Simple` | price · token_price by contract · supported vs_currencies · exchange rates |
+| `Global` | global market with Fear & Greed · DeFi · market_cap_chart (A+) · Fear & Greed chart (A+) |
+| `Search` | coin/NFT/exchange/category/RWA search |
 | `Trending` | trending coins + NFTs + categories |
-| `Onchain` | 29 GeckoTerminal endpoints — networks, DEXes, pools, tokens, OHLCV, trades, simple token price, search, categories (B+/A+); top holders with optional PnL details (B+) |
+| `Onchain` | GeckoTerminal — networks, network stats chart (E), DEXes, pools, tokens, multi-network lookups (E), OHLCV, trades and trade ranges (A+), liquidity events (A+), top holders and traders (A+), wallet balances / PnL / transfers / trades (A+), categories (A+), megafilter (A+) |
 | `Key` | plan + rate limit + credits remaining (B+) |
-| `News` | crypto news + guides aggregated from 100+ publishers (A+) |
+| `News` | crypto news + guides (A+) · AI-generated insights (A+) |
 | `Ping` | health check |
 
-_A+ = Analyst or higher, B+ = Basic or higher (any paid plan), P+ = Pro or higher._
+_B+ = Basic or higher (any paid plan), A+ = Analyst or higher, E = Enterprise._
 
-Onchain token / pool models surface the new **OTV** fields (`outstanding_supply`, `outstanding_token_value_usd`) and the **`gt_verified`** flag on token + pool attributes.
+Cursor-paged onchain endpoints return a `CursorPage<T>` with `NextCursor`; their `Enumerate…Async` siblings follow the cursor for you. When you request `include`, side-loaded resources are attached to the matching relationship as `Attributes`.
 
-Every tier gate is enforced client-side by `[RequiresPlan]` — attempts to call a Pro-only method with a Demo key throw `CoinGeckoPlanException` before issuing the HTTP request.
+Every tier gate is enforced client-side by `[RequiresPlan]` — attempts to call an Analyst-only method with a Demo key throw `CoinGeckoPlanException` before issuing the HTTP request.
+
+---
+
+## Webhooks
+
+`CoinGecko.Api.Webhooks` verifies the HMAC signature of incoming CoinGecko webhooks and parses the payload. Pass the raw request body, before any model binding:
+
+```csharp
+using CoinGecko.Api.Webhooks;
+
+app.MapPost("/webhooks/coingecko", async (HttpRequest request) =>
+{
+    using var buffer = new MemoryStream();
+    await request.Body.CopyToAsync(buffer);
+
+    if (!CoinGeckoWebhook.TryVerifyAndParse(
+            secret,
+            request.Headers[CoinGeckoWebhook.TimestampHeader],
+            request.Headers[CoinGeckoWebhook.EventIdHeader],
+            request.Headers[CoinGeckoWebhook.SignatureHeader],
+            buffer.ToArray(),
+            out var webhook,
+            tolerance: TimeSpan.FromMinutes(5)))
+    {
+        return Results.Unauthorized();
+    }
+
+    if (webhook.Data is CoinPriceMovedData move)
+    {
+        Console.WriteLine($"{move.Name}: {move.PriceChangePercentage24h:+0.00;-0.00}%");
+    }
+
+    return Results.Ok();
+});
+```
+
+Typed events: coin info updated, price moved, listed, exchange added, insight published and news published. Unknown event types keep their JSON in `RawData`.
 
 ---
 
 ## Streaming (`CoinGecko.Api.WebSockets`)
 
-Real-time feeds via CoinGecko's WebSocket beta. Analyst+ plan required. Four typed channels:
+Real-time feeds via CoinGecko's WebSocket beta. Any paid plan; the new-token channel (G4) needs Analyst+. Six typed channels:
 
 | Channel | Tick type | Purpose |
 |---|---|---|
@@ -149,6 +188,8 @@ Real-time feeds via CoinGecko's WebSocket beta. Analyst+ plan required. Four typ
 | G1 `OnchainSimpleTokenPrice` | `OnchainTokenPriceTick` | GeckoTerminal token prices |
 | G2 `OnchainTrade` | `DexTrade` | DEX pool swaps |
 | G3 `OnchainOHLCV` | `OnchainOhlcvCandle` | DEX pool OHLCV candles |
+| G4 `OnchainNewToken` | `OnchainNewToken` | New launchpad and DEX tokens, launchpad graduations (Analyst+) |
+| G5 `OnchainPoolStats` | `OnchainPoolStats` | Rolling buys, sells, traders and volume per pool |
 
 ```csharp
 using CoinGecko.Api.WebSockets;
@@ -207,7 +248,7 @@ var response = await chat.GetResponseAsync(
     new ChatOptions { Tools = tools.Cast<AITool>().ToArray() });
 ```
 
-Nine built-in tools across eight categories (`CoinPrices`, `CoinSearch`, `MarketData`, `Trending`, `Categories`, `Nfts`, `Derivatives`, `Onchain`). Each tool emits a **compact projection** (e.g. `CoinPriceQuote`, `MarketSnapshot`) rather than the full DTO, to conserve LLM context.
+19 built-in tools: prices, search, top markets, trending, categories, NFTs, derivatives, RWAs, market sentiment, treasuries, on-chain pools and prices, plus news, insights, coin screening, top holders and wallet tools for Analyst+ plans. Each tool emits a **compact projection** (e.g. `CoinPriceQuote`, `MarketSnapshot`) rather than the full DTO, to conserve LLM context.
 
 Runnable example: [`samples/CoinGecko.Api.Samples.AgentDemo`](samples/CoinGecko.Api.Samples.AgentDemo).
 
@@ -258,7 +299,7 @@ Configure via `CoinGeckoOptions.Plan`; the library picks the correct base URL au
 | Trimming | ✅ | ✅ | ⚠️ | ⚠️ |
 | .NET Framework | ❌ | ❌ | ❌ | ❌ |
 
-⚠️ = works but emits IL2026 / IL3050 warnings because the underlying `AIFunctionFactory` / MCP SDK uses reflection. A source-generated AOT-safe alternative is planned for the v0.2 line of the agent packages.
+⚠️ = works but emits IL2026 / IL3050 warnings because the underlying `AIFunctionFactory` / MCP SDK uses reflection.
 
 ---
 

@@ -9,6 +9,5 @@ public interface IAssetPlatformsClient
     Task<IReadOnlyList<AssetPlatform>> GetListAsync(string? filter = null, CancellationToken ct = default);
 
     /// <summary>Calls <c>GET /token_lists/{asset_platform_id}/all.json</c>. Returns the Uniswap-compatible token list for the given platform.</summary>
-    [RequiresPlan(CoinGeckoPlan.Basic)]
     Task<TokenList> GetTokenListAsync(string assetPlatformId, CancellationToken ct = default);
 }

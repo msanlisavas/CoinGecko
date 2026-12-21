@@ -15,6 +15,12 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
   </ItemGroup>
 
+  <ItemGroup Label="Transitive pins (packed)">
+    <!-- Microsoft.Extensions.AI.Abstractions 10.5.0 brings in System.Text.Json 10.0.6, which has a high-severity
+         advisory. The pin is written into our nuspecs, so consumers get the fixed version as well. -->
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" /> <!-- GHSA-jhxf-6qff-p2jg -->
+  </ItemGroup>
+
   <ItemGroup Label="Build-time only (not packed)">
     <PackageVersion Include="MinVer" Version="8.0.0" />
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.401" />
@@ -40,6 +46,7 @@
          drop them once it resolves fixed versions on its own. -->
     <PackageVersion Include="Scriban.Signed" Version="7.2.7" /> <!-- GHSA-89cf-6hmv-8rxm, fixed in 7.2.6 -->
     <PackageVersion Include="SharpYaml" Version="2.1.5" /> <!-- GHSA-f5r6-g6gp-5xmf, fixed in 2.1.5 -->
+    <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="2.3.15" /> <!-- GHSA-6527-9fp8-r4x6 -->
   </ItemGroup>
 
 

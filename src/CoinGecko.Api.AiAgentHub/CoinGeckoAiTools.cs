@@ -91,6 +91,37 @@ public static class CoinGeckoAiTools
             name: "get_derivatives",
             description: "List current derivative tickers (futures, perpetuals).");
 
+        // Market-wide data
+        Add(CoinGeckoToolSet.Derivatives,
+            (IReadOnlyList<string>? coinIds, int limit)
+                => CoinGeckoTools.GetDerivativesOverview(client, coinIds, limit),
+            name: "get_derivatives_overview",
+            description: "Compare open interest, funding rate and derivatives volume per asset, aggregated across exchanges. Requires a CoinGecko Analyst plan or above.");
+
+        Add(CoinGeckoToolSet.Sentiment,
+            ()
+                => CoinGeckoTools.GetMarketSentiment(client),
+            name: "get_market_sentiment",
+            description: "Get the current Crypto Fear & Greed index (0-100) and the 24h change of the whole crypto market.");
+
+        Add(CoinGeckoToolSet.Rwas,
+            (string? assetType, int limit)
+                => CoinGeckoTools.GetRwaMarkets(client, assetType, limit),
+            name: "get_rwa_markets",
+            description: "List tokenized real-world assets with price and market cap. assetType is \"stock\", \"commodity\" or \"etf\"; omit it for all.");
+
+        Add(CoinGeckoToolSet.Treasuries,
+            (string coinId, bool governments, int limit)
+                => CoinGeckoTools.GetTreasuryHolders(client, coinId, governments, limit),
+            name: "get_treasury_holders",
+            description: "List the public companies (or governments, with governments=true) that hold a coin such as \"bitcoin\" in their treasury.");
+
+        Add(CoinGeckoToolSet.CoinScreener,
+            (string? category, decimal? marketCapMin, decimal? marketCapMax, decimal? volumeMin, decimal? priceChange24hMin, decimal? priceChange24hMax)
+                => CoinGeckoTools.ScreenCoins(client, category, marketCapMin, marketCapMax, volumeMin, priceChange24hMin, priceChange24hMax),
+            name: "screen_coins",
+            description: "Find coins matching USD market cap, volume and 24h price change bounds. Pass null for bounds that do not apply. Returns up to 20 coins. Requires a CoinGecko Analyst plan or above.");
+
         // Onchain tools (gated by both flag AND IncludeOnchainTools)
         if (opts.IncludeOnchainTools)
         {
@@ -110,7 +141,19 @@ public static class CoinGeckoAiTools
                 (string network, string tokenAddress, int topN, bool includePnl)
                     => CoinGeckoTools.GetTopTokenHolders(client, network, tokenAddress, topN, includePnl),
                 name: "get_top_token_holders",
-                description: "List the top wallet holders of an on-chain token by rank, balance, and percentage of supply. Set includePnl=true to also get each holder's average buy price and realized/unrealized PnL. Requires a paid CoinGecko plan.");
+                description: "List the top wallet holders of an on-chain token by rank, balance, and percentage of supply. Set includePnl=true to also get each holder's average buy price and realized/unrealized PnL. Requires a CoinGecko Analyst plan or above.");
+
+            Add(CoinGeckoToolSet.Wallets,
+                (string address, IReadOnlyList<string> networks, int limit)
+                    => CoinGeckoTools.GetWalletBalances(client, address, networks, limit),
+                name: "get_wallet_balances",
+                description: "List the tokens a wallet holds on the given networks (e.g. [\"eth\",\"base\"]), with USD values. Requires a CoinGecko Analyst plan or above.");
+
+            Add(CoinGeckoToolSet.Wallets,
+                (string address, IReadOnlyList<string> networks, int limit)
+                    => CoinGeckoTools.GetWalletPnl(client, address, networks, limit),
+                name: "get_wallet_pnl",
+                description: "Get the realized and unrealized profit of a wallet, in total and per token. Requires a CoinGecko Analyst plan or above.");
         }
 
         // News
@@ -118,7 +161,14 @@ public static class CoinGeckoAiTools
             (string? coinId, string? language, int maxArticles)
                 => CoinGeckoTools.GetCryptoNews(client, coinId, language, maxArticles),
             name: "get_crypto_news",
-            description: "Get recent crypto news (and guides when filtered by coin) aggregated from 100+ publishers. Use when the user asks \"what's the latest news on X?\". Requires a paid CoinGecko plan.");
+            description: "Get recent crypto news (and guides when filtered by coin) aggregated from 100+ publishers. Use when the user asks \"what's the latest news on X?\". Requires a CoinGecko Analyst plan or above.");
+
+        // Insights
+        Add(CoinGeckoToolSet.Insights,
+            (string? coinId, int maxItems)
+                => CoinGeckoTools.GetCoinInsights(client, coinId, maxItems),
+            name: "get_coin_insights",
+            description: "Get short AI-generated insights about what is driving a coin or the market. Requires a CoinGecko Analyst plan or above.");
 
         return tools;
     }

@@ -69,6 +69,10 @@ public sealed class ExchangeDetail : Exchange
     [JsonPropertyName("public_notice")] public string? PublicNotice { get; init; }
     /// <summary>Extra notices.</summary>
     [JsonPropertyName("alert_notice")] public string? AlertNotice { get; init; }
+    /// <summary>Number of coins listed.</summary>
+    [JsonPropertyName("coins")] public int? Coins { get; init; }
+    /// <summary>Number of trading pairs.</summary>
+    [JsonPropertyName("pairs")] public int? Pairs { get; init; }
 }
 
 /// <summary>A single trading pair listing on an exchange.</summary>
@@ -110,6 +114,12 @@ public sealed class Ticker
     [JsonPropertyName("coin_id")] public string? CoinId { get; init; }
     /// <summary>CoinGecko coin id of the target.</summary>
     [JsonPropertyName("target_coin_id")] public string? TargetCoinId { get; init; }
+    /// <summary>Cost to move price up by 2% in USD.</summary>
+    [JsonPropertyName("cost_to_move_up_usd")] public decimal? CostToMoveUpUsd { get; init; }
+    /// <summary>Cost to move price down by 2% in USD.</summary>
+    [JsonPropertyName("cost_to_move_down_usd")] public decimal? CostToMoveDownUsd { get; init; }
+    /// <summary>Coin market cap in USD.</summary>
+    [JsonPropertyName("coin_mcap_usd")] public decimal? CoinMcapUsd { get; init; }
 }
 
 /// <summary>Summary of the exchange carrying a ticker.</summary>

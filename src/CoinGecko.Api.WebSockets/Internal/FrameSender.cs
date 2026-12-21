@@ -33,11 +33,12 @@ internal static class FrameSender
             writer.WriteStartObject();
             writer.WriteString("command", command);
 
-            // identifier: the inner channel object serialised to a JSON string
-            var identifierInner = JsonSerializer.Serialize(
+            // The converter on ActionCableIdentifier already writes the inner object as a JSON string.
+            writer.WritePropertyName("identifier");
+            JsonSerializer.Serialize(
+                writer,
                 new ActionCableIdentifier { Channel = channel },
                 ActionCableProtocolJsonContext.Default.ActionCableIdentifier);
-            writer.WriteString("identifier", identifierInner);
 
             if (data is not null)
             {

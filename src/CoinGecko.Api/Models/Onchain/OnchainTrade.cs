@@ -36,4 +36,18 @@ public sealed class OnchainTradeAttributes
     [JsonPropertyName("price_to_in_usd")] public decimal? PriceToInUsd { get; init; }
     /// <summary>Block timestamp (ISO-8601).</summary>
     [JsonPropertyName("block_timestamp")] public string? BlockTimestamp { get; init; }
+    /// <summary>Pool contract address where the trade occurred.</summary>
+    [JsonPropertyName("pool_address")] public string? PoolAddress { get; init; }
+    /// <summary>DEX identifier of the pool.</summary>
+    [JsonPropertyName("pool_dex")] public string? PoolDex { get; init; }
+    /// <summary>Price of from-token in currency token.</summary>
+    [JsonPropertyName("price_from_in_currency_token")] public decimal? PriceFromInCurrencyToken { get; init; }
+    /// <summary>Price of to-token in currency token.</summary>
+    [JsonPropertyName("price_to_in_currency_token")] public decimal? PriceToInCurrencyToken { get; init; }
+    /// <summary>From-token contract address.</summary>
+    [JsonPropertyName("from_token_address")] public string? FromTokenAddress { get; init; }
+    /// <summary>To-token contract address.</summary>
+    [JsonPropertyName("to_token_address")] public string? ToTokenAddress { get; init; }
+    /// <summary>Whether the trade is flagged as anomalous.</summary>
+    [JsonPropertyName("is_anomalous")] public bool? IsAnomalous { get; init; }
 }

@@ -11,10 +11,22 @@ public sealed class CoinPriceTick
     [JsonPropertyName("i")] public string? CoinId { get; init; }
     /// <summary>Quote currency code.</summary>
     [JsonPropertyName("vs")] public string? VsCurrency { get; init; }
-    /// <summary>Current price in quote currency.</summary>
-    [JsonPropertyName("p")] public decimal Price { get; init; }
+    /// <summary>Current price in quote currency; <c>null</c> when unavailable.</summary>
+    [JsonPropertyName("p")] public decimal? Price { get; init; }
     /// <summary>24-hour percentage change.</summary>
     [JsonPropertyName("pp")] public decimal? PricePercentChange24h { get; init; }
+    /// <summary>7-day percentage change.</summary>
+    [JsonPropertyName("pp7d")] public decimal? PricePercentChange7d { get; init; }
+    /// <summary>30-day percentage change.</summary>
+    [JsonPropertyName("pp30d")] public decimal? PricePercentChange30d { get; init; }
+    /// <summary>60-day percentage change.</summary>
+    [JsonPropertyName("pp60d")] public decimal? PricePercentChange60d { get; init; }
+    /// <summary>1-year percentage change.</summary>
+    [JsonPropertyName("pp1y")] public decimal? PricePercentChange1y { get; init; }
+    /// <summary>Circulating supply.</summary>
+    [JsonPropertyName("cs")] public decimal? CirculatingSupply { get; init; }
+    /// <summary>Fully diluted valuation in the quote currency.</summary>
+    [JsonPropertyName("fdv")] public decimal? FullyDilutedValuation { get; init; }
     /// <summary>Market cap.</summary>
     [JsonPropertyName("m")] public decimal? MarketCap { get; init; }
     /// <summary>24h volume.</summary>

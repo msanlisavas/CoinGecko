@@ -16,6 +16,9 @@ public sealed class SearchResults
 
     /// <summary>Matching NFT collections.</summary>
     [JsonPropertyName("nfts")] public IReadOnlyList<SearchNftHit> Nfts { get; init; } = Array.Empty<SearchNftHit>();
+
+    /// <summary>Rwas.</summary>
+    [JsonPropertyName("rwas")] public IReadOnlyList<RwaListItem>? Rwas { get; init; }
 }
 
 /// <summary>Coin hit in search results.</summary>

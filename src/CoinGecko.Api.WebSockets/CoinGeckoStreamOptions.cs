@@ -3,7 +3,7 @@ namespace CoinGecko.Api.WebSockets;
 /// <summary>Configuration for <see cref="ICoinGeckoStream"/>.</summary>
 public sealed class CoinGeckoStreamOptions
 {
-    /// <summary>Pro-tier API key (Analyst+ plan required by CoinGecko).</summary>
+    /// <summary>Pro API key. CoinGecko requires a Basic plan or above; the new-token channel requires Analyst.</summary>
     public string? ApiKey { get; set; }
 
     /// <summary>WebSocket base URL. Override for tests or proxies.</summary>

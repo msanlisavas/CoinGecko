@@ -24,19 +24,19 @@ internal sealed class ExchangesClient(HttpClient http) : IExchangesClient
             ?? throw new InvalidOperationException("CoinGecko returned empty body for /exchanges.");
     }
 
-    public async Task<IReadOnlyList<ExchangeListItem>> GetListAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<ExchangeListItem>> GetListAsync(string? status = null, CancellationToken ct = default)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Get, "exchanges/list");
+        using var req = new HttpRequestMessage(HttpMethod.Get, "exchanges/list" + new QueryStringBuilder().Add("status", status));
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         return await resp.Content.ReadFromJsonAsync(CoinGeckoJsonContext.Default.ExchangeListItemArray, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("CoinGecko returned empty body for /exchanges/list.");
     }
 
-    public async Task<ExchangeDetail> GetByIdAsync(string id, CancellationToken ct = default)
+    public async Task<ExchangeDetail> GetByIdAsync(string id, string? dexPairFormat = null, CancellationToken ct = default)
     {
         var path = UriTemplateExpander.Expand("exchanges/{id}", new[] { ("id", id) });
-        using var req = new HttpRequestMessage(HttpMethod.Get, path);
+        using var req = new HttpRequestMessage(HttpMethod.Get, path + new QueryStringBuilder().Add("dex_pair_format", dexPairFormat));
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         return await resp.Content.ReadFromJsonAsync(CoinGeckoJsonContext.Default.ExchangeDetail, ct).ConfigureAwait(false)
@@ -80,7 +80,7 @@ internal sealed class ExchangesClient(HttpClient http) : IExchangesClient
             .AddUnixSeconds("from", from)
             .AddUnixSeconds("to", to);
         using var req = new HttpRequestMessage(HttpMethod.Get, path + qs.ToString());
-        req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Basic);
+        req.Options.Set(CoinGeckoRequestOptions.RequiredPlan, CoinGeckoPlan.Analyst);
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         return await ParseVolumeChartAsync(resp, ct).ConfigureAwait(false);
@@ -139,9 +139,9 @@ internal sealed class ExchangesClient(HttpClient http) : IExchangesClient
             var volEl = row[1];
 
             long ms;
-            if (tsEl.ValueKind == JsonValueKind.Number && tsEl.TryGetInt64(out var tsNum))
+            if (tsEl.ValueKind == JsonValueKind.Number && tsEl.TryGetDecimal(out var tsNum))
             {
-                ms = tsNum;
+                ms = (long)tsNum; // the range endpoint writes timestamps as 1767282600000.0
             }
             else if (tsEl.ValueKind == JsonValueKind.String && long.TryParse(tsEl.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var tsStr))
             {

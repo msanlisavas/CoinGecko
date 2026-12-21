@@ -15,4 +15,7 @@ public interface ISimpleClient
 
     /// <summary>List of supported vs_currency values.</summary>
     Task<IReadOnlyList<string>> GetSupportedVsCurrenciesAsync(CancellationToken ct = default);
+
+    /// <summary>Returns the value of one BTC in other crypto, fiat and commodity units. <c>GET /exchange_rates</c></summary>
+    Task<ExchangeRates> GetExchangeRatesAsync(CancellationToken ct = default);
 }

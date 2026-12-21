@@ -44,14 +44,22 @@ Console.WriteLine(response.Text);
 | `Trending` | `get_trending` | Free |
 | `Categories` | `get_categories` | Free |
 | `Nfts` | `get_nft_collection` | Free |
-| `Derivatives` | `get_derivatives` | Free |
+| `Derivatives` | `get_derivatives`, `get_derivatives_overview` | The overview is paid (Analyst+) |
+| `Rwas` | `get_rwa_markets` | Free |
+| `Sentiment` | `get_market_sentiment` | Free |
+| `Treasuries` | `get_treasury_holders` | Free |
 | `Onchain` | `search_onchain_pools`, `get_onchain_token_prices` | Free; gated by `IncludeOnchainTools` |
-| `TopHolders` | `get_top_token_holders` | Paid (Basic+); gated by `IncludeOnchainTools`; pass `includePnl=true` for average buy price + realized/unrealized PnL |
+| `TopHolders` | `get_top_token_holders` | Paid (Analyst+); gated by `IncludeOnchainTools`; pass `includePnl=true` for average buy price + realized/unrealized PnL |
+| `Wallets` | `get_wallet_balances`, `get_wallet_pnl` | Paid (Analyst+); gated by `IncludeOnchainTools` |
+| `CoinScreener` | `screen_coins` | Paid (Analyst+) |
 | `News` | `get_crypto_news` | Paid (Analyst+) |
+| `Insights` | `get_coin_insights` | Paid (Analyst+) |
+
+All tools are on by default. On a lower plan, leave the paid flags out so the model is not offered tools that will fail.
 
 ## Preview status
 
-`Microsoft.Extensions.AI` and CoinGecko's AI Agent Hub are both evolving rapidly. This package ships in 0.x and does not declare AOT compatibility (reflection-based `AIFunctionFactory`). A v0.2 source-gen alternative is planned.
+`Microsoft.Extensions.AI` and CoinGecko's AI Agent Hub are both evolving rapidly. This package ships in 0.x and does not declare AOT compatibility (reflection-based `AIFunctionFactory`).
 
 ## License
 

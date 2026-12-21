@@ -40,10 +40,32 @@ public interface ICoinGeckoStream : IAsyncDisposable
         CancellationToken ct = default);
 
     /// <summary>G3: subscribe to DEX OHLCV candles.</summary>
+    /// <param name="networkAndPoolAddresses"><c>network_id:pool_address</c> pairs.</param>
+    /// <param name="interval"><c>1s</c>, <c>1m</c>, <c>5m</c>, <c>15m</c>, <c>1h</c>, <c>2h</c>, <c>4h</c>, <c>8h</c>, <c>12h</c> or <c>1d</c>.</param>
+    /// <param name="token"><c>base</c> or <c>quote</c>.</param>
+    /// <param name="onCandle">Called for every candle update.</param>
+    /// <param name="ct">Cancellation token.</param>
     Task<IAsyncDisposable> SubscribeDexOhlcvAsync(
         IReadOnlyList<string> networkAndPoolAddresses,
         string interval,
         string token,
         Action<OnchainOhlcvCandle> onCandle,
+        CancellationToken ct = default);
+
+    /// <summary>G4: subscribe to new tokens and launchpad graduations on the given networks (Analyst+).</summary>
+    /// <param name="networkIds">Network ids to stream.</param>
+    /// <param name="onToken">Called for every matching event.</param>
+    /// <param name="eventTypes">Values from <see cref="OnchainNewTokenEventTypes"/>; <c>null</c> or empty for all.</param>
+    /// <param name="ct">Cancellation token.</param>
+    Task<IAsyncDisposable> SubscribeNewTokensAsync(
+        IReadOnlyList<string> networkIds,
+        Action<OnchainNewToken> onToken,
+        IReadOnlyList<string>? eventTypes = null,
+        CancellationToken ct = default);
+
+    /// <summary>G5: subscribe to rolling buy/sell statistics of DEX pools. Pools are <c>network_id:pool_address</c> pairs.</summary>
+    Task<IAsyncDisposable> SubscribePoolStatsAsync(
+        IReadOnlyList<string> networkAndPoolAddresses,
+        Action<OnchainPoolStats> onStats,
         CancellationToken ct = default);
 }

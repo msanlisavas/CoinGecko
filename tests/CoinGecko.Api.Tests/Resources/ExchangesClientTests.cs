@@ -51,7 +51,7 @@ public class ExchangesClientTests
         using var http = new HttpClient(stub) { BaseAddress = new Uri("https://api.coingecko.com/api/v3/") };
         var sut = new ExchangesClient(http);
 
-        var r = await sut.GetListAsync(TestContext.Current.CancellationToken);
+        var r = await sut.GetListAsync(ct: TestContext.Current.CancellationToken);
         r.Count.ShouldBe(2);
         r[0].Id.ShouldBe("binance");
         r[1].Name.ShouldBe("Coinbase Exchange");
@@ -75,7 +75,7 @@ public class ExchangesClientTests
         using var http = new HttpClient(stub) { BaseAddress = new Uri("https://api.coingecko.com/api/v3/") };
         var sut = new ExchangesClient(http);
 
-        var r = await sut.GetByIdAsync("binance", TestContext.Current.CancellationToken);
+        var r = await sut.GetByIdAsync("binance", ct: TestContext.Current.CancellationToken);
         r.Id.ShouldBe("binance");
         r.Country.ShouldBe("Cayman Islands");
         r.Tickers.ShouldNotBeNull();

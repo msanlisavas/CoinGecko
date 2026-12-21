@@ -13,16 +13,16 @@ public sealed class OnchainOhlcvCandle
     [JsonPropertyName("pa")] public string? PoolAddress { get; init; }
     /// <summary>Token side — <c>"base"</c> or <c>"quote"</c>.</summary>
     [JsonPropertyName("to")] public string? TokenSide { get; init; }
-    /// <summary>Interval (<c>"1m"</c>, <c>"5m"</c>, <c>"15m"</c>, <c>"1h"</c>, <c>"4h"</c>, <c>"1d"</c>).</summary>
+    /// <summary>Interval, e.g. <c>"1s"</c>, <c>"1m"</c>, <c>"1h"</c> or <c>"1d"</c>.</summary>
     [JsonPropertyName("i")] public string? Interval { get; init; }
     /// <summary>Open price.</summary>
-    [JsonPropertyName("o")] public decimal Open { get; init; }
+    [JsonPropertyName("o")] public decimal? Open { get; init; }
     /// <summary>High price.</summary>
-    [JsonPropertyName("h")] public decimal High { get; init; }
+    [JsonPropertyName("h")] public decimal? High { get; init; }
     /// <summary>Low price.</summary>
-    [JsonPropertyName("l")] public decimal Low { get; init; }
+    [JsonPropertyName("l")] public decimal? Low { get; init; }
     /// <summary>Close price.</summary>
-    [JsonPropertyName("c")] public decimal Close { get; init; }
+    [JsonPropertyName("c")] public decimal? Close { get; init; }
     /// <summary>Volume.</summary>
     [JsonPropertyName("v")] public decimal? Volume { get; init; }
     /// <summary>Candle start (UTC, parsed from unix seconds).</summary>

@@ -6,6 +6,5 @@ namespace CoinGecko.Api.Resources;
 public interface ICompaniesClient
 {
     /// <summary>Calls <c>GET /companies/public_treasury/{coin_id}</c>. Returns aggregated public treasury holdings for a coin.</summary>
-    [RequiresPlan(CoinGeckoPlan.Basic)]
     Task<CompanyTreasury> GetPublicTreasuryAsync(string coinId, CancellationToken ct = default);
 }

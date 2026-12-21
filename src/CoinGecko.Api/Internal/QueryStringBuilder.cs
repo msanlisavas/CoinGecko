@@ -38,6 +38,13 @@ internal sealed class QueryStringBuilder
     public QueryStringBuilder Add(string name, bool? value)
         => value is null ? this : Add(name, value.Value ? "true" : "false");
 
+    /// <summary>Appends <c>name=true</c> when set; omits the parameter otherwise.</summary>
+    public QueryStringBuilder AddFlag(string name, bool? value)
+        => value == true ? Add(name, "true") : this;
+
+    public QueryStringBuilder AddIsoDate(string name, DateOnly? value)
+        => value is null ? this : Add(name, value.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
     public QueryStringBuilder AddCoinGeckoDate(string name, DateOnly? value)
         => value is null ? this : Add(name, value.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture));
 

@@ -13,6 +13,50 @@ Each package is versioned independently. Tag patterns:
 
 ## CoinGecko.Api
 
+### 0.3.0 — 2026-12-22
+
+Brings the client in line with the December 2026 API reference: all 111 documented endpoints, with every documented response field mapped.
+
+#### Added
+- **Real-world assets** — `client.Rwas`: list, markets, detail, tickers, market chart, issuers.
+- **Public treasuries** — `client.Treasury`: entities, company and government holdings by coin, entity detail, holding chart, transactions.
+- **Webhooks** — `CoinGecko.Api.Webhooks.CoinGeckoWebhook` verifies signatures and parses the six event types.
+- **Wallets** — `Onchain.GetWalletBalancesAsync`, `GetWalletPnlAsync`, `GetWalletPnlChartAsync`, `GetWalletTransfersAsync`, `GetWalletTradesAsync`.
+- **On-chain** — trades by time range, pool liquidity events, network stats chart, multi-network tokens and prices.
+- **Derivatives** — underlyings with open interest and funding, liquidation heatmap and map, ticker paging.
+- **Coins** — `GetMegafilterAsync` screener and `GetSupplyBreakdownAsync`.
+- **Other endpoints** — `Global.GetFearAndGreedChartAsync`, `News.GetInsightsAsync`, `Simple.GetExchangeRatesAsync`, `Nfts.GetContractMarketChartAsync`.
+- **Cursor paging** — `CursorPage<T>` with `NextCursor`, and `Enumerate…Async` methods that follow it.
+- **Included resources** — attributes returned through `include` are attached to the matching relationship.
+- Response fields that were missing on existing models, and query parameters that were missing on existing methods.
+
+#### Changed (breaking)
+- `GetPoolTradesAsync` and `GetTokenTradesAsync` return `CursorPage<OnchainTrade>` and take `OnchainTradesOptions` instead of `minVolumeUsd`.
+- `GetTopTradersAsync` returns `OnchainTopTraders` (read `Attributes.Traders`).
+- `GetPoolInfoAsync` returns `OnchainTokenInfo[]`; `PoolInfo` and `OnchainTokenMetadata` are removed.
+- `GetHoldersChartAsync` takes a `MarketChartRange`, and its points are `HolderCountPoint`.
+- Token lookups take `OnchainTokenOptions`.
+- `OnchainMegafilterOptions` now matches the documented filters; the undocumented properties are gone.
+- `Coins.GetOhlcRangeAsync` takes `interval` (default `"daily"`) and no longer takes `precision`, which the API does not support.
+- `Nft.BannerImage` is a `string`, and `DerivativeExchangeDetail.Tickers` has its own type.
+- Several methods gained optional parameters before `ct`. Pass the token as `ct:` if you passed it by position.
+- Plan checks follow the current plan table:
+  - Basic → Analyst: NFT markets, charts and tickers; exchange volume range; global market cap chart; new coin listings; on-chain categories, category pools, trending search, token OHLCV and trades, holders chart, top holders and top traders.
+  - Analyst → Enterprise: circulating and total supply charts.
+  - No longer gated: company treasury holdings, token lists.
+
+#### Fixed
+- Supply charts, pool info, top traders and the holders chart did not match the real response shape.
+- Exchange volume ranges failed on timestamps written as `1767282600000.0`.
+
+#### Deprecated upstream
+- CoinGecko no longer returns community and developer data. The properties remain but stay empty.
+
+#### Upcoming CoinGecko changes
+- 2027-01-06: holder data is removed on seven more networks.
+- 2027-01-11: the API accepts TLS 1.3 only.
+- 2027-01-20: tickers and four treasury endpoints require Analyst+; on-chain pool lists return page 1 only on Demo and Basic. The client does not enforce these yet.
+
 ### 0.2.0 — 2026-04-28
 
 Tracks the CoinGecko API additions announced in the April 2026 newsletter.
@@ -44,6 +88,20 @@ Tracks the CoinGecko API additions announced in the April 2026 newsletter.
 
 ## CoinGecko.Api.AiAgentHub
 
+### 0.3.0-preview — 2026-12-22
+
+#### Added
+- Eight tools: `get_coin_insights`, `get_market_sentiment`, `get_rwa_markets`, `get_treasury_holders`, `get_derivatives_overview`, `screen_coins`, `get_wallet_balances`, `get_wallet_pnl`.
+- `CoinGeckoToolSet` flags `Insights`, `Rwas`, `Sentiment`, `Treasuries`, `Wallets` and `CoinScreener`.
+
+#### Changed
+- `CoinGeckoToolSet.All` includes the new flags, so `Create` returns 19 tools by default (14 with `IncludeOnchainTools = false`).
+- `get_top_token_holders` needs an Analyst plan, following CoinGecko.
+- Requires `CoinGecko.Api` 0.3.0.
+
+#### Security
+- Requires `System.Text.Json` 10.0.16, which fixes a denial-of-service vulnerability ([GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg)).
+
 ### 0.2.0-preview — 2026-04-28
 
 #### Added
@@ -64,6 +122,23 @@ Tracks the CoinGecko API additions announced in the April 2026 newsletter.
 
 ## CoinGecko.Api.WebSockets
 
+### 0.3.0-preview — 2026-12-22
+
+The client now follows the published protocol. Earlier versions sent payload keys and expected frame shapes that differ from it, so upgrading is recommended. This release is tested against a local server built from the documentation, not against the live stream.
+
+#### Added
+- `SubscribeNewTokensAsync` (G4, Analyst+) and `SubscribePoolStatsAsync` (G5).
+- New tick fields: 7d/30d/60d/1y change, circulating supply and FDV on coin prices; market cap, volume, reserves and pool on token prices; sender and block number on trades.
+
+#### Changed (breaking)
+- `CoinPriceTick.Price` and the candle prices are nullable, because CoinGecko may send `null`.
+- `OnchainTokenPriceTick.PriceNative` and `FdvUsd` are removed; the channel does not send them.
+
+#### Fixed
+- Subscription payload keys, the subscribe identifier and the routing of incoming frames.
+- Disposing a subscription no longer drops keys that another subscription still uses.
+- A close from the server now triggers a reconnect, and a malformed frame no longer stops the stream.
+
 ### 0.1.1-preview — 2026-04-21
 - Bundled with the `CoinGecko.Api 0.1.1` patch release. No streaming-side changes.
 
@@ -73,6 +148,11 @@ Tracks the CoinGecko API additions announced in the April 2026 newsletter.
 ---
 
 ## CoinGecko.Api.AiAgentHub.Mcp
+
+### 0.1.2-preview — 2026-12-22
+
+#### Security
+- Requires `System.Text.Json` 10.0.16, which fixes a denial-of-service vulnerability ([GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg)). No code changes.
 
 ### 0.1.1-preview — 2026-04-21
 - Bundled with the `CoinGecko.Api 0.1.1` patch release. No MCP-client changes.

@@ -127,6 +127,30 @@ public sealed class FakeCoinGeckoStreamServer : IAsyncDisposable
         await _currentSocket.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, ct);
     }
 
+    /// <summary>Waits until at least <paramref name="count"/> frames have arrived, then returns all of them.</summary>
+    public async Task<IReadOnlyList<string>> WaitForFramesAsync(int count)
+    {
+        for (var i = 0; i < 250 && ReceivedFrames.Count < count; i++)
+        {
+            await Task.Delay(20);
+        }
+
+        return ReceivedFrames;
+    }
+
+    /// <summary>Waits until a client socket has been accepted.</summary>
+    public async Task WaitForConnectionAsync()
+    {
+        for (var i = 0; i < 250 && _currentSocket is null; i++)
+        {
+            await Task.Delay(20);
+        }
+    }
+
+    /// <summary>Sends a close frame to the connected client, as the real server does on deployments.</summary>
+    public Task CloseCurrentSocketAsync()
+        => _currentSocket!.CloseOutputAsync(WebSocketCloseStatus.EndpointUnavailable, "restarting", CancellationToken.None);
+
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {

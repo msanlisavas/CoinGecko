@@ -4,7 +4,7 @@ using CoinGecko.Api.Serialization.JsonApi;
 namespace CoinGecko.Api.Models.Onchain;
 
 /// <summary>A liquidity pool on a DEX.</summary>
-public sealed class Pool
+public sealed class Pool : IHasRelationships
 {
     /// <summary>Pool id (typically <c>{network}_{address}</c>).</summary>
     [JsonPropertyName("id")] public string? Id { get; init; }
@@ -14,6 +14,9 @@ public sealed class Pool
     [JsonPropertyName("attributes")] public PoolAttributes? Attributes { get; init; }
     /// <summary>References to related resources (base_token, quote_token, dex, network).</summary>
     [JsonPropertyName("relationships")] public PoolRelationships? Relationships { get; init; }
+
+    IEnumerable<JsonApiResourceRef?> IHasRelationships.References =>
+        [Relationships?.BaseToken?.Data, Relationships?.QuoteToken?.Data, Relationships?.Dex?.Data, Relationships?.Network?.Data];
 }
 
 /// <summary>Pool display data.</summary>
@@ -49,6 +52,48 @@ public sealed class PoolAttributes
     [JsonPropertyName("volume_usd")] public IReadOnlyDictionary<string, decimal?>? VolumeUsd { get; init; }
     /// <summary>True if the pool is verified by GeckoTerminal.</summary>
     [JsonPropertyName("gt_verified")] public bool? GtVerified { get; init; }
+    /// <summary>Base token balance in pool.</summary>
+    [JsonPropertyName("base_token_balance")] public decimal? BaseTokenBalance { get; init; }
+    /// <summary>Base token liquidity in USD.</summary>
+    [JsonPropertyName("base_token_liquidity_usd")] public decimal? BaseTokenLiquidityUsd { get; init; }
+    /// <summary>Quote token price in native currency.</summary>
+    [JsonPropertyName("quote_token_price_native_currency")] public decimal? QuoteTokenPriceNativeCurrency { get; init; }
+    /// <summary>Quote token balance in pool.</summary>
+    [JsonPropertyName("quote_token_balance")] public decimal? QuoteTokenBalance { get; init; }
+    /// <summary>Quote token liquidity in USD.</summary>
+    [JsonPropertyName("quote_token_liquidity_usd")] public decimal? QuoteTokenLiquidityUsd { get; init; }
+    /// <summary>Pool name without fee tier.</summary>
+    [JsonPropertyName("pool_name")] public string? PoolName { get; init; }
+    /// <summary>Pool fee percentage.</summary>
+    [JsonPropertyName("pool_fee_percentage")] public decimal? PoolFeePercentage { get; init; }
+    /// <summary>Net buy volume in USD over various timeframes.</summary>
+    [JsonPropertyName("net_buy_volume_usd")] public IReadOnlyDictionary<string, decimal?>? NetBuyVolumeUsd { get; init; }
+    /// <summary>Buy volume in USD over various timeframes.</summary>
+    [JsonPropertyName("buy_volume_usd")] public IReadOnlyDictionary<string, decimal?>? BuyVolumeUsd { get; init; }
+    /// <summary>Sell volume in USD over various timeframes.</summary>
+    [JsonPropertyName("sell_volume_usd")] public IReadOnlyDictionary<string, decimal?>? SellVolumeUsd { get; init; }
+    /// <summary>Locked liquidity percentage.</summary>
+    [JsonPropertyName("locked_liquidity_percentage")] public decimal? LockedLiquidityPercentage { get; init; }
+    /// <summary>Launchpad details for bonding curve pools.</summary>
+    [JsonPropertyName("launchpad_details")] public LaunchpadDetails? LaunchpadDetails { get; init; }
+    /// <summary>Price of the queried token in USD, present when querying pools by token address.</summary>
+    [JsonPropertyName("token_price_usd")] public decimal? TokenPriceUsd { get; init; }
+    /// <summary>GeckoTerminal community positive sentiment vote percentage.</summary>
+    [JsonPropertyName("sentiment_vote_positive_percentage")] public decimal? SentimentVotePositivePercentage { get; init; }
+    /// <summary>GeckoTerminal community negative sentiment vote percentage.</summary>
+    [JsonPropertyName("sentiment_vote_negative_percentage")] public decimal? SentimentVoteNegativePercentage { get; init; }
+    /// <summary>GeckoTerminal community suspicious reports count.</summary>
+    [JsonPropertyName("community_sus_report")] public long? CommunitySusReport { get; init; }
+    /// <summary>Trending search rank (0-based).</summary>
+    [JsonPropertyName("trending_rank")] public int? TrendingRank { get; init; }
+    /// <summary>Last trade timestamp.</summary>
+    [JsonPropertyName("last_trade_timestamp")] public DateTimeOffset? LastTradeTimestamp { get; init; }
+
+    /// <summary>24-hour volume in USD. Only returned for pools by category; elsewhere use <see cref="VolumeUsd"/>.</summary>
+    [JsonPropertyName("h24_volume_usd")] public decimal? H24VolumeUsd { get; init; }
+
+    /// <summary>24-hour transaction count. Only returned for pools by category; elsewhere use <see cref="Transactions"/>.</summary>
+    [JsonPropertyName("h24_tx_count")] public long? H24TxCount { get; init; }
 }
 
 /// <summary>Relationship pointers for a pool.</summary>

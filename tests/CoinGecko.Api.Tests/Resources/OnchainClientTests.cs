@@ -214,11 +214,11 @@ public class OnchainClientTests
         {
             req.RequestUri!.AbsolutePath.ShouldEndWith("/onchain/pools/trending_search");
             req.Options.TryGetValue(new HttpRequestOptionsKey<CoinGeckoPlan?>("coingecko.required_plan"), out var plan);
-            plan.ShouldBe(CoinGeckoPlan.Basic);
+            plan.ShouldBe(CoinGeckoPlan.Analyst);
             return Json("""{"data":[{"id":"eth_0xts","type":"pool","attributes":{"name":"HOT / WETH","address":"0xts"}}]}""");
         });
 
-        var result = await sut.GetTrendingSearchPoolsAsync(TestContext.Current.CancellationToken);
+        var result = await sut.GetTrendingSearchPoolsAsync(ct: TestContext.Current.CancellationToken);
 
         result.Length.ShouldBe(1);
         result[0].Id.ShouldBe("eth_0xts");
@@ -230,13 +230,13 @@ public class OnchainClientTests
         var sut = CreateSut((req, _) =>
         {
             req.RequestUri!.AbsolutePath.ShouldEndWith("/onchain/networks/eth/pools/0xabc/info");
-            return Json("""{"data":{"base_token":{"id":"eth_0xbase","type":"token","attributes":{"name":"Wrapped Ether","symbol":"WETH"}},"quote_token":{"id":"eth_0xquote","type":"token","attributes":{"name":"USD Coin","symbol":"USDC"}}}}""");
+            return Json("""{"data":[{"id":"eth_0xbase","type":"token","attributes":{"symbol":"WETH","is_honeypot":false}},{"id":"eth_0xquote","type":"token","attributes":{"symbol":"USDC","is_honeypot":"unknown"}}]}""");
         });
 
-        var result = await sut.GetPoolInfoAsync("eth", "0xabc", TestContext.Current.CancellationToken);
+        var result = await sut.GetPoolInfoAsync("eth", "0xabc", ct: TestContext.Current.CancellationToken);
 
-        result.BaseToken!.Id.ShouldBe("eth_0xbase");
-        result.QuoteToken!.Id.ShouldBe("eth_0xquote");
+        result.Select(t => t.Id).ShouldBe(["eth_0xbase", "eth_0xquote"]);
+        result.Select(t => t.Attributes!.IsHoneypot).ShouldBe(["false", "unknown"]);
     }
 
     [Fact]
@@ -268,7 +268,7 @@ public class OnchainClientTests
 
         var result = await sut.GetPoolTradesAsync("eth", "0xabc", ct: TestContext.Current.CancellationToken);
 
-        result.Length.ShouldBe(1);
+        result.Count.ShouldBe(1);
         result[0].Id.ShouldBe("trade_1");
         var attrs = result[0].Attributes!;
         attrs.Kind.ShouldBe("buy");

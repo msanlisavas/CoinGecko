@@ -16,6 +16,7 @@ internal sealed class SimpleClient(HttpClient http) : ISimpleClient
             .AddList("ids", options.Ids)
             .AddList("names", options.Names)
             .AddList("symbols", options.Symbols)
+            .Add("include_tokens", options.IncludeTokens)
             .AddList("vs_currencies", options.VsCurrencies)
             .Add("include_market_cap", options.IncludeMarketCap ? "true" : null)
             .Add("include_24hr_vol", options.Include24hrVol ? "true" : null)
@@ -63,5 +64,10 @@ internal sealed class SimpleClient(HttpClient http) : ISimpleClient
         resp.EnsureSuccessStatusCode();
         return await resp.Content.ReadFromJsonAsync(CoinGeckoJsonContext.Default.StringArray, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("CoinGecko returned empty body for /simple/supported_vs_currencies.");
+    }
+
+    public Task<ExchangeRates> GetExchangeRatesAsync(CancellationToken ct = default)
+    {
+        return _http.GetJsonAsync("exchange_rates", CoinGeckoJsonContext.Default.ExchangeRates, ct);
     }
 }

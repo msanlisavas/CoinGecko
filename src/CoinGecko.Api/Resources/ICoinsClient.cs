@@ -55,10 +55,11 @@ public interface ICoinsClient
     /// <param name="from">Start of range (inclusive).</param>
     /// <param name="to">End of range (inclusive).</param>
     /// <param name="precision">Decimal precision for price values.</param>
+    /// <param name="interval">Data interval override (<c>1m</c>, <c>5m</c>, <c>hourly</c> or <c>daily</c>, subject to plan). Null uses auto.</param>
     /// <param name="ct">Cancellation token.</param>
     Task<MarketChart> GetMarketChartRangeAsync(
         string id, string vsCurrency, DateTimeOffset from, DateTimeOffset to,
-        string? precision = null, CancellationToken ct = default);
+        string? precision = null, string? interval = null, CancellationToken ct = default);
 
     /// <summary>Returns OHLC candlestick data for a coin.</summary>
     /// <param name="id">CoinGecko coin id.</param>
@@ -76,20 +77,19 @@ public interface ICoinsClient
     /// <param name="vsCurrency">The target currency.</param>
     /// <param name="from">Start of range.</param>
     /// <param name="to">End of range.</param>
-    /// <param name="interval">OHLC interval.</param>
-    /// <param name="precision">Decimal precision.</param>
+    /// <param name="interval"><c>daily</c> (up to 180 days per request) or <c>hourly</c> (up to 31 days).</param>
     /// <param name="ct">Cancellation token.</param>
     [RequiresPlan(CoinGeckoPlan.Analyst)]
     Task<IReadOnlyList<CoinOhlc>> GetOhlcRangeAsync(
         string id, string vsCurrency, DateTimeOffset from, DateTimeOffset to,
-        string? interval = null, string? precision = null, CancellationToken ct = default);
+        string interval = "daily", CancellationToken ct = default);
 
     /// <summary>Returns circulating supply chart data for a coin.</summary>
     /// <param name="id">CoinGecko coin id.</param>
     /// <param name="days">Number of days.</param>
     /// <param name="interval">Data interval override.</param>
     /// <param name="ct">Cancellation token.</param>
-    [RequiresPlan(CoinGeckoPlan.Analyst)]
+    [RequiresPlan(CoinGeckoPlan.Enterprise)]
     Task<IReadOnlyList<SupplyPoint>> GetCirculatingSupplyChartAsync(
         string id, MarketChartRange days, string? interval = null, CancellationToken ct = default);
 
@@ -98,7 +98,7 @@ public interface ICoinsClient
     /// <param name="from">Start of range.</param>
     /// <param name="to">End of range.</param>
     /// <param name="ct">Cancellation token.</param>
-    [RequiresPlan(CoinGeckoPlan.Analyst)]
+    [RequiresPlan(CoinGeckoPlan.Enterprise)]
     Task<IReadOnlyList<SupplyPoint>> GetCirculatingSupplyChartRangeAsync(
         string id, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default);
 
@@ -107,7 +107,7 @@ public interface ICoinsClient
     /// <param name="days">Number of days.</param>
     /// <param name="interval">Data interval override.</param>
     /// <param name="ct">Cancellation token.</param>
-    [RequiresPlan(CoinGeckoPlan.Analyst)]
+    [RequiresPlan(CoinGeckoPlan.Enterprise)]
     Task<IReadOnlyList<SupplyPoint>> GetTotalSupplyChartAsync(
         string id, MarketChartRange days, string? interval = null, CancellationToken ct = default);
 
@@ -116,7 +116,7 @@ public interface ICoinsClient
     /// <param name="from">Start of range.</param>
     /// <param name="to">End of range.</param>
     /// <param name="ct">Cancellation token.</param>
-    [RequiresPlan(CoinGeckoPlan.Analyst)]
+    [RequiresPlan(CoinGeckoPlan.Enterprise)]
     Task<IReadOnlyList<SupplyPoint>> GetTotalSupplyChartRangeAsync(
         string id, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default);
 
@@ -132,10 +132,11 @@ public interface ICoinsClient
     /// <param name="vsCurrency">The target currency.</param>
     /// <param name="days">Number of days.</param>
     /// <param name="precision">Decimal precision.</param>
+    /// <param name="interval">Data interval override (<c>1m</c>, <c>5m</c>, <c>hourly</c> or <c>daily</c>, subject to plan). Null uses auto.</param>
     /// <param name="ct">Cancellation token.</param>
     Task<MarketChart> GetContractMarketChartAsync(
         string id, string contractAddress, string vsCurrency, MarketChartRange days,
-        string? precision = null, CancellationToken ct = default);
+        string? precision = null, string? interval = null, CancellationToken ct = default);
 
     /// <summary>Returns market chart data for a token by contract address between two timestamps.</summary>
     /// <param name="id">Platform id.</param>
@@ -144,24 +145,26 @@ public interface ICoinsClient
     /// <param name="from">Start of range.</param>
     /// <param name="to">End of range.</param>
     /// <param name="precision">Decimal precision.</param>
+    /// <param name="interval">Data interval override (<c>1m</c>, <c>5m</c>, <c>hourly</c> or <c>daily</c>, subject to plan). Null uses auto.</param>
     /// <param name="ct">Cancellation token.</param>
     Task<MarketChart> GetContractMarketChartRangeAsync(
         string id, string contractAddress, string vsCurrency,
         DateTimeOffset from, DateTimeOffset to,
-        string? precision = null, CancellationToken ct = default);
+        string? precision = null, string? interval = null, CancellationToken ct = default);
 
     /// <summary>Returns the top gainers and losers for a given currency and duration.</summary>
     /// <param name="vsCurrency">The target currency.</param>
     /// <param name="duration">Duration window (e.g. <c>"24h"</c>, <c>"7d"</c>).</param>
     /// <param name="topCoins">Number of top coins to include.</param>
+    /// <param name="priceChangePercentage">Extra price change windows to return, e.g. <c>1h</c>, <c>7d</c>, <c>60d</c>.</param>
     /// <param name="ct">Cancellation token.</param>
     [RequiresPlan(CoinGeckoPlan.Analyst)]
     Task<TopGainersLosers> GetTopGainersLosersAsync(
-        string vsCurrency, string? duration = null, string? topCoins = null, CancellationToken ct = default);
+        string vsCurrency, string? duration = null, string? topCoins = null, IReadOnlyList<string>? priceChangePercentage = null, CancellationToken ct = default);
 
     /// <summary>Returns recently listed coins.</summary>
     /// <param name="ct">Cancellation token.</param>
-    [RequiresPlan(CoinGeckoPlan.Basic)]
+    [RequiresPlan(CoinGeckoPlan.Analyst)]
     Task<IReadOnlyList<NewCoinListing>> GetNewListingsAsync(CancellationToken ct = default);
 
     /// <summary>Auto-paginates <see cref="GetMarketsAsync"/> yielding every <see cref="CoinMarket"/> across all pages.</summary>
@@ -177,4 +180,16 @@ public interface ICoinsClient
     /// <param name="ct">Cancellation token.</param>
     IAsyncEnumerable<Ticker> EnumerateTickersAsync(
         string id, CoinTickersOptions? options = null, CancellationToken ct = default);
+
+    /// <summary>Filters coins by category, exchange, platform and market metrics (Analyst+). Returns up to 20 coins per page. <c>GET /coins/megafilter</c></summary>
+    [RequiresPlan(CoinGeckoPlan.Analyst)]
+    Task<IReadOnlyList<CoinMarket>> GetMegafilterAsync(string vsCurrency, CoinMegafilterOptions? options = null, CancellationToken ct = default);
+
+    /// <summary>Returns the supply breakdown of a coin, including wallets excluded from circulating supply (Analyst+). <c>GET /coins/{id}/supply_breakdown</c></summary>
+    [RequiresPlan(CoinGeckoPlan.Analyst)]
+    Task<CoinSupplyBreakdown> GetSupplyBreakdownAsync(string id, CancellationToken ct = default);
+
+    /// <summary>Auto-paginates <see cref="GetMegafilterAsync"/>; <c>Page</c> is managed automatically.</summary>
+    [RequiresPlan(CoinGeckoPlan.Analyst)]
+    IAsyncEnumerable<CoinMarket> EnumerateMegafilterAsync(string vsCurrency, CoinMegafilterOptions? options = null, CancellationToken ct = default);
 }

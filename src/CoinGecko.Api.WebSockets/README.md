@@ -1,6 +1,6 @@
 # CoinGecko.Api.WebSockets
 
-Streaming client for [CoinGecko](https://www.coingecko.com/)'s beta WebSocket API. Analyst+ plan required.
+Streaming client for [CoinGecko](https://www.coingecko.com/)'s beta WebSocket API. Requires a paid plan; `SubscribeNewTokensAsync` needs Analyst+.
 
 ## Install
 
@@ -26,11 +26,25 @@ public sealed class PriceWatcher(ICoinGeckoStream stream)
 
         var sub = await stream.SubscribeCoinPricesAsync(
             coinIds: ["bitcoin", "ethereum"],
+            vsCurrencies: ["usd"],
             onTick: tick => Console.WriteLine($"{tick.CoinId}: ${tick.Price:N2}"),
-            ct);
+            ct: ct);
     }
 }
 ```
+
+## Channels
+
+| Method | Data |
+|---|---|
+| `SubscribeCoinPricesAsync` | Aggregated coin prices |
+| `SubscribeOnchainTokenPricesAsync` | On-chain token prices |
+| `SubscribeDexTradesAsync` | Pool swaps |
+| `SubscribeDexOhlcvAsync` | Pool OHLCV candles |
+| `SubscribeNewTokensAsync` | New tokens and launchpad graduations (Analyst+) |
+| `SubscribePoolStatsAsync` | Rolling pool activity windows |
+
+Token and pool keys use the form `network:address`, for example `eth:0x…`. Fields CoinGecko cannot supply arrive as `null`.
 
 ## Preview status
 

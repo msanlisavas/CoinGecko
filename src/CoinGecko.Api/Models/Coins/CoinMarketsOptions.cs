@@ -5,6 +5,18 @@ public sealed record CoinMarketsOptions
 {
     /// <summary>Filter to these coin ids.</summary>
     public IReadOnlyList<string>? Ids { get; init; }
+
+    /// <summary>Filter by coin names.</summary>
+    public IReadOnlyList<string>? Names { get; init; }
+
+    /// <summary>Filter by coin symbols.</summary>
+    public IReadOnlyList<string>? Symbols { get; init; }
+
+    /// <summary>For <see cref="Symbols"/> lookups: <c>top</c> (default) or <c>all</c> matching tokens.</summary>
+    public string? IncludeTokens { get; init; }
+
+    /// <summary>Include rehypothecated tokens and return <see cref="CoinMarket.MarketCapRankWithRehypothecated"/>.</summary>
+    public bool IncludeRehypothecated { get; init; }
     /// <summary>Filter to a specific category.</summary>
     public string? Category { get; init; }
     /// <summary>Sort order.</summary>
@@ -32,9 +44,9 @@ public sealed record CoinDetailOptions
     public bool Tickers { get; init; } = true;
     /// <summary>Include market data.</summary>
     public bool MarketData { get; init; } = true;
-    /// <summary>Include community data.</summary>
+    /// <summary>No longer has any effect: CoinGecko stopped returning this section on 28 August 2026.</summary>
     public bool CommunityData { get; init; } = true;
-    /// <summary>Include developer data.</summary>
+    /// <summary>No longer has any effect: CoinGecko stopped returning this section on 28 August 2026.</summary>
     public bool DeveloperData { get; init; } = true;
     /// <summary>Include sparkline.</summary>
     public bool Sparkline { get; init; }
@@ -59,4 +71,77 @@ public sealed record CoinTickersOptions
     public bool Depth { get; init; }
     /// <summary>DEX pair format override.</summary>
     public string? DexPairFormat { get; init; }
+}
+
+/// <summary>Query options for the coin megafilter. All bounds are inclusive and use USD regardless of the target currency.</summary>
+public sealed record CoinMegafilterOptions
+{
+    /// <summary>Sort order, e.g. <c>market_cap_desc</c> (default), <c>fdv_desc</c> or <c>price_change_percentage_24h_desc</c>.</summary>
+    public string? Order { get; init; }
+
+    /// <summary>Page number (1-based). Upstream returns up to 20 coins per page.</summary>
+    public int Page { get; init; } = 1;
+
+    /// <summary>Include the 7-day sparkline.</summary>
+    public bool Sparkline { get; init; }
+
+    /// <summary>Price change windows to include in the response. Does not filter.</summary>
+    public IReadOnlyList<PriceChangeWindow>? PriceChangePercentage { get; init; }
+
+    /// <summary>Language, e.g. <c>en</c>.</summary>
+    public string? Locale { get; init; }
+
+    /// <summary>Decimal places for price values (<c>full</c> or <c>0</c>–<c>18</c>).</summary>
+    public string? Precision { get; init; }
+
+    /// <summary>Include rehypothecated tokens.</summary>
+    public bool IncludeRehypothecated { get; init; }
+
+    /// <summary>Filter by category id.</summary>
+    public string? Category { get; init; }
+
+    /// <summary>Filter by exchange id.</summary>
+    public string? ExchangeId { get; init; }
+
+    /// <summary>Filter by asset platform id. Excludes the platform's native coin.</summary>
+    public string? AssetPlatformId { get; init; }
+
+    /// <summary>Window for the price change bounds: <c>1h</c>, <c>24h</c>, <c>7d</c>, <c>14d</c> or <c>30d</c>.</summary>
+    public string? PriceChangePercentageDuration { get; init; }
+
+    /// <summary>Minimum market cap in USD.</summary>
+    public decimal? MarketCapUsdMin { get; init; }
+
+    /// <summary>Maximum market cap in USD.</summary>
+    public decimal? MarketCapUsdMax { get; init; }
+
+    /// <summary>Minimum 24-hour volume in USD.</summary>
+    public decimal? VolumeUsdMin { get; init; }
+
+    /// <summary>Maximum 24-hour volume in USD.</summary>
+    public decimal? VolumeUsdMax { get; init; }
+
+    /// <summary>Minimum price in USD.</summary>
+    public decimal? PriceUsdMin { get; init; }
+
+    /// <summary>Maximum price in USD.</summary>
+    public decimal? PriceUsdMax { get; init; }
+
+    /// <summary>Minimum fully diluted valuation in USD.</summary>
+    public decimal? FdvUsdMin { get; init; }
+
+    /// <summary>Maximum fully diluted valuation in USD.</summary>
+    public decimal? FdvUsdMax { get; init; }
+
+    /// <summary>Minimum market cap to FDV ratio (0–1).</summary>
+    public decimal? MarketCapFdvRatioMin { get; init; }
+
+    /// <summary>Maximum market cap to FDV ratio (0–1).</summary>
+    public decimal? MarketCapFdvRatioMax { get; init; }
+
+    /// <summary>Minimum price change percentage in USD; requires <see cref="PriceChangePercentageDuration"/>.</summary>
+    public decimal? PriceChangePercentageMin { get; init; }
+
+    /// <summary>Maximum price change percentage in USD; requires <see cref="PriceChangePercentageDuration"/>.</summary>
+    public decimal? PriceChangePercentageMax { get; init; }
 }

@@ -8,4 +8,8 @@ public interface INewsClient
     /// <summary>Returns crypto news (and optionally guides) aggregated from 100+ publishers. <c>GET /news</c></summary>
     [RequiresPlan(CoinGeckoPlan.Analyst)]
     Task<NewsArticle[]> GetNewsAsync(NewsOptions? options = null, CancellationToken ct = default);
+
+    /// <summary>Returns AI-generated coin insights (Analyst+). <c>GET /insights</c></summary>
+    [RequiresPlan(CoinGeckoPlan.Analyst)]
+    Task<IReadOnlyList<Insight>> GetInsightsAsync(InsightsOptions? options = null, CancellationToken ct = default);
 }

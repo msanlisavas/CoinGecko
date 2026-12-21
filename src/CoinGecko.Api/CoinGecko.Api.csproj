@@ -8,7 +8,7 @@
     <IsAotCompatible>true</IsAotCompatible>
     <IsTrimmable>true</IsTrimmable>
     <PackageId>CoinGecko.Api</PackageId>
-    <Description>Strongly typed, AOT-safe .NET client for the CoinGecko REST API (core + onchain). Covers every documented endpoint with async pagination, plan-aware gating, and resilient rate-limit handling.</Description>
+    <Description>Strongly typed, AOT-safe .NET client for the CoinGecko REST API (core + onchain). Covers every documented endpoint with async pagination, plan-aware gating, resilient rate-limit handling, and webhook signature verification.</Description>
     <PackageTags>coingecko crypto cryptocurrency price api client rest geckoterminal onchain defi</PackageTags>
   </PropertyGroup>
 

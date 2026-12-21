@@ -318,7 +318,7 @@ public class CoinsClientTests
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent("""
-                    [[1713916800000,"19650000.5"],[1714003200000,"19651000.0"]]
+                    {"circulating_supply":[[1713916800000,"19650000.5"],[1714003200000,"19651000.0"]]}
                     """, Encoding.UTF8, "application/json"),
             };
         });
@@ -344,7 +344,7 @@ public class CoinsClientTests
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent("""
-                    [[1713916800000,"19650000.5"]]
+                    {"circulating_supply":[[1713916800000,"19650000.5"]]}
                     """, Encoding.UTF8, "application/json"),
             };
         });
@@ -370,7 +370,7 @@ public class CoinsClientTests
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent("""
-                    [[1713916800000,"21000000.0"]]
+                    {"total_supply":[[1713916800000,"21000000.0"]]}
                     """, Encoding.UTF8, "application/json"),
             };
         });
@@ -395,7 +395,7 @@ public class CoinsClientTests
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent("""
-                    [[1713916800000,"21000000.0"]]
+                    {"total_supply":[[1713916800000,"21000000.0"]]}
                     """, Encoding.UTF8, "application/json"),
             };
         });

@@ -17,9 +17,9 @@ public sealed class CoinHistory
     [JsonPropertyName("image")] public CoinImage? Image { get; init; }
     /// <summary>Market data at the snapshot date.</summary>
     [JsonPropertyName("market_data")] public CoinHistoryMarketData? MarketData { get; init; }
-    /// <summary>Community data at the snapshot date.</summary>
+    /// <summary>No longer returned: CoinGecko removed this section on 28 August 2026, so it is always <c>null</c>.</summary>
     [JsonPropertyName("community_data")] public CoinCommunityData? CommunityData { get; init; }
-    /// <summary>Developer data at the snapshot date.</summary>
+    /// <summary>No longer returned: CoinGecko removed this section on 28 August 2026, so it is always <c>null</c>.</summary>
     [JsonPropertyName("developer_data")] public CoinDeveloperData? DeveloperData { get; init; }
     /// <summary>Public interest stats at the snapshot date.</summary>
     [JsonPropertyName("public_interest_stats")] public CoinPublicInterestStats? PublicInterestStats { get; init; }
